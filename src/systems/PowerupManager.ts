@@ -9,6 +9,7 @@ import { EnemyManager } from './EnemyManager';
 import { ScoreSystem } from './ScoreSystem';
 import { DISC_SPAWN, DISC_RIDE_DURATION, DISC_STAND_OFFSET } from '../config/constants';
 import { gridToScreen } from '../utils/Isometric';
+import { pickPowerupKind, pickPowerupSpawn, milestoneCrossed } from '../rules/powerupRules';
 
 export class PowerupManager {
   private scene: Phaser.Scene;
@@ -89,23 +90,15 @@ export class PowerupManager {
    * pyramid edge cube.
    */
   private trySpawnPowerup(): void {
-    // Pick a random edge position (left or right side)
-    const side = Math.random() < 0.5 ? 'left' : 'right';
-    const row = Math.floor(Math.random() * 5) + 1; // rows 1-5
-    
-    let col: number;
-    if (side === 'left') {
-      col = 0; // leftmost column
-    } else {
-      col = row; // rightmost column
-    }
-    
+    // Pick a random edge position (left or right side); side first, then row
+    const { row, col } = pickPowerupSpawn(Math.random(), Math.random());
+
     // Randomly choose between Shield, SlowMo, and Paintbrush
-    const powerupType = Math.random();
-    if (powerupType < 0.67) {
+    const powerupKind = pickPowerupKind(Math.random());
+    if (powerupKind === 'shield') {
       const shield = new Shield(this.scene, row, col);
       this.powerups.push(shield);
-    } else if (powerupType < 0.83) {
+    } else if (powerupKind === 'slowmo') {
       const slowmo = new SlowMo(this.scene, row, col);
       this.powerups.push(slowmo);
     } else {
@@ -358,10 +351,10 @@ export class PowerupManager {
    * Check if player reached a score milestone and award extra life
    */
   checkExtraLife(score: number, onExtraLife: () => void): void {
-    const currentMilestone = Math.floor(score / this.extraLifeMilestone);
-    
-    if (currentMilestone > this.lastMilestoneReached) {
-      this.lastMilestoneReached = currentMilestone;
+    const crossed = milestoneCrossed(score, this.lastMilestoneReached, this.extraLifeMilestone);
+
+    if (crossed !== null) {
+      this.lastMilestoneReached = crossed;
       onExtraLife();
       
       // Show notification
