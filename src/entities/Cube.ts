@@ -1,6 +1,13 @@
 import Phaser from 'phaser';
-import { CUBE_WIDTH, CUBE_HEIGHT, CUBE_COLORS } from '../config/constants';
+import { CUBE_WIDTH, CUBE_HEIGHT } from '../config/constants';
 import { gridToScreen } from '../utils/Isometric';
+import {
+  cubeColorFor,
+  incrementCube,
+  isCubeComplete,
+  shadeColor as shadeColorRule
+} from '../rules/cubeRules';
+import type { CubeState } from '../rules/cubeRules';
 
 export class Cube {
   public row: number;
@@ -78,42 +85,40 @@ export class Cube {
    * Get the current color based on colorIndex
    */
   private getColor(): number {
-    const index = Math.min(this.colorIndex, CUBE_COLORS.length - 1);
-    return CUBE_COLORS[index];
+    return cubeColorFor(this.colorIndex);
   }
 
   /**
    * Shade a color by a percentage
    */
   private shadeColor(color: number, percent: number): number {
-    const R = (color >> 16) + Math.round(255 * percent / 100);
-    const G = ((color >> 8) & 0x00FF) + Math.round(255 * percent / 100);
-    const B = (color & 0x0000FF) + Math.round(255 * percent / 100);
-    
-    return (
-      (Math.max(0, Math.min(255, R)) << 16) +
-      (Math.max(0, Math.min(255, G)) << 8) +
-      Math.max(0, Math.min(255, B))
-    );
+    return shadeColorRule(color, percent);
+  }
+
+  /**
+   * Snapshot of the cube's coloring state for the pure rules
+   */
+  private getState(): CubeState {
+    return { colorIndex: this.colorIndex, targetColorIndex: this.targetColorIndex };
   }
 
   /**
    * Increment color index
    */
   incrementColor(): boolean {
-    if (this.colorIndex < this.targetColorIndex) {
-      this.colorIndex++;
+    const result = incrementCube(this.getState());
+    if (result.changed) {
+      this.colorIndex = result.state.colorIndex;
       this.render();
-      return true;
     }
-    return false;
+    return result.changed;
   }
 
   /**
    * Check if cube is at target color
    */
   isComplete(): boolean {
-    return this.colorIndex >= this.targetColorIndex;
+    return isCubeComplete(this.getState());
   }
 
   /**

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { Cube } from './Cube';
 import { PYRAMID_ROWS } from '../config/constants';
 import { isValidPosition } from '../utils/Isometric';
+import { pyramidCubeCount } from '../rules/cubeRules';
 
 export class Pyramid {
   public cubes: Cube[][];
@@ -86,11 +87,7 @@ export class Pyramid {
    * Get total number of cubes
    */
   getTotalCubes(): number {
-    let total = 0;
-    for (let row = 0; row < PYRAMID_ROWS; row++) {
-      total += row + 1;
-    }
-    return total;
+    return pyramidCubeCount(PYRAMID_ROWS);
   }
 
   /**
