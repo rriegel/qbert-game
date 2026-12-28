@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { Pyramid } from '../entities/Pyramid';
-import { LEVEL_CONFIGS } from '../config/constants';
+import { targetColorIndexForLevel } from '../rules/levelProgression';
 
 export class LevelSystem {
   public currentLevel: number = 1;
@@ -16,8 +16,7 @@ export class LevelSystem {
    * Get target color index for current level
    */
   getTargetColorIndex(): number {
-    const config = LEVEL_CONFIGS[this.currentLevel - 1];
-    return config ? config.targetColorIndex : 1;
+    return targetColorIndexForLevel(this.currentLevel);
   }
 
   /**
