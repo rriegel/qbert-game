@@ -1,6 +1,10 @@
 import Phaser from 'phaser';
+import { directionFromKeys } from '../rules/input';
+import type { Direction, InputKeys } from '../rules/input';
 
-export type Direction = 'up-left' | 'up-right' | 'down-left' | 'down-right';
+export type { Direction } from '../rules/input';
+
+const NOT_DOWN = { isDown: false };
 
 export class InputSystem {
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -29,10 +33,16 @@ export class InputSystem {
    * - Right arrow / D → down-right (↘)
    */
   getDirection(): Direction | null {
-    if (this.cursors.up?.isDown || this.wasd.W.isDown) return 'up-right';
-    if (this.cursors.left?.isDown || this.wasd.A.isDown) return 'up-left';
-    if (this.cursors.down?.isDown || this.wasd.S.isDown) return 'down-left';
-    if (this.cursors.right?.isDown || this.wasd.D.isDown) return 'down-right';
-    return null;
+    const keys: InputKeys = {
+      up: this.cursors?.up ?? NOT_DOWN,
+      left: this.cursors?.left ?? NOT_DOWN,
+      down: this.cursors?.down ?? NOT_DOWN,
+      right: this.cursors?.right ?? NOT_DOWN,
+      W: this.wasd?.W ?? NOT_DOWN,
+      A: this.wasd?.A ?? NOT_DOWN,
+      S: this.wasd?.S ?? NOT_DOWN,
+      D: this.wasd?.D ?? NOT_DOWN
+    };
+    return directionFromKeys(keys);
   }
 }
