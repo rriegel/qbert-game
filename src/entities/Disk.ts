@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { Powerup } from './Powerup';
 import { gridToScreen } from '../utils/Isometric';
 import { CUBE_WIDTH, CUBE_HEIGHT } from '../config/constants';
+import { isDiskTargetFor } from '../rules/movement';
+import type { Direction } from '../rules/movement';
 
 /**
  * Classic Q*bert disc: a floating platform beside the pyramid that Q*bert
@@ -108,10 +110,7 @@ export class Disk extends Powerup {
    * Left edge (col=0): outward = up-left. Right edge (col=row): outward =
    * up-right (down-right lands on (row+1, col+1), a valid cube).
    */
-  isTargetForHop(fromRow: number, fromCol: number, direction: 'up-left' | 'up-right' | 'down-left' | 'down-right'): boolean {
-    if (this.side === 'left') {
-      return fromCol === 0 && fromRow === this.row && direction === 'up-left';
-    }
-    return fromCol === fromRow && fromRow === this.row && direction === 'up-right';
+  isTargetForHop(fromRow: number, fromCol: number, direction: Direction): boolean {
+    return isDiskTargetFor({ side: this.side, row: this.row }, fromRow, fromCol, direction);
   }
 }

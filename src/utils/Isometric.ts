@@ -1,4 +1,5 @@
-import { CUBE_WIDTH, CUBE_HEIGHT, ORIGIN_X, ORIGIN_Y, PYRAMID_ROWS } from '../config/constants';
+import { CUBE_WIDTH, CUBE_HEIGHT, ORIGIN_X, ORIGIN_Y } from '../config/constants';
+import { isValidGridPosition } from '../rules/movement';
 
 export interface GridPosition {
   row: number;
@@ -39,7 +40,7 @@ export function screenToGrid(x: number, y: number): GridPosition | null {
  * Check if a grid position is valid (on the pyramid)
  */
 export function isValidPosition(row: number, col: number): boolean {
-  return row >= 0 && row < PYRAMID_ROWS && col >= 0 && col <= row;
+  return isValidGridPosition(row, col);
 }
 
 /**

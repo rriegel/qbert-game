@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { gridToScreen } from '../utils/Isometric';
-import { Direction } from '../systems/InputSystem';
+import { Direction, resolveHop } from '../rules/movement';
 
 export class Player {
   public row: number;
@@ -125,13 +125,6 @@ export class Player {
   }
 
   /**
-   * Check if a grid position is valid (on the pyramid)
-   */
-  isValidPosition(row: number, col: number): boolean {
-    return row >= 0 && row < 7 && col >= 0 && col <= row;
-  }
-
-  /**
    * Hop in the given direction with a parabolic arc animation.
    * Returns true if hop started, false if already hopping.
    */
@@ -140,29 +133,11 @@ export class Player {
     
     this.isHopping = true;
     
-    // Calculate target grid position
-    let targetRow = this.row;
-    let targetCol = this.col;
-    
-    switch (direction) {
-      case 'up-left':
-        targetRow--;
-        targetCol--;
-        break;
-      case 'up-right':
-        targetRow--;
-        break;
-      case 'down-left':
-        targetRow++;
-        break;
-      case 'down-right':
-        targetRow++;
-        targetCol++;
-        break;
-    }
+    // Resolve the target grid position (or off-pyramid fall) via movement rules
+    const outcome = resolveHop(this.row, this.col, direction);
     
     // Check if target is valid
-    if (!this.isValidPosition(targetRow, targetCol)) {
+    if (outcome.kind === 'fall') {
       // Check if there's a disk to land on
       if (this.powerupManager) {
         const disk = this.powerupManager.checkDiskLanding(this.row, this.col, direction);
@@ -176,6 +151,9 @@ export class Player {
       this.fall(direction, onComplete);
       return true;
     }
+    
+    const targetRow = outcome.row;
+    const targetCol = outcome.col;
     
     // Get target screen position
     const targetScreen = gridToScreen(targetRow, targetCol);
