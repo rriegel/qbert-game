@@ -16,9 +16,10 @@ static host. There is no backend, no database, no server runtime, and no CI work
 | Coverage | `npm run test:coverage` | v8; no thresholds configured |
 
 Tests run in Vitest's **node** environment (`vitest.config.ts`), `globals: true`, and the
-`@` alias pointing at `src/` (also `@/*` in `tsconfig.json`). Current baseline: 187
-tests in 11 files. There is no browser/jsdom environment — do not write tests that need
-a DOM or a real Phaser instance.
+`@` alias pointing at `src/` (also `@/*` in `tsconfig.json`). Current baseline: 193
+tests in 13 files. There is no browser/jsdom environment — do not write tests that need
+a DOM or a real Phaser instance. For wiring tests, use the fake-scene helper
+(`tests/helpers/fakeScene.ts`); rules need no scene at all.
 
 ## Architecture rule: `src/rules/` is the decision layer
 
@@ -75,10 +76,15 @@ which is the spec.
 ## Testing expectations
 
 - New rules need direct unit tests in `tests/<module>.test.ts`.
-- Systems/scenes/entities have no unit tests: their wiring and rendering are verified by
-  `npx tsc --noEmit`, `npm run build`, and a human playtest. There are no visual
-  assertions and no fake-scene test double in the tree — if you add one, put it in
-  `tests/helpers/` and use it for wiring only, never to assert rendering.
+- Systems and UI wiring are tested through `tests/helpers/fakeScene.ts` — a minimal
+  `Phaser.Scene` double (synchronous tweens, recorded timers/texts, Proxy auto-stub
+  graphics). Use it for wiring only, never to assert rendering. Existing examples:
+  `tests/score-system.test.ts`, `tests/enemy-manager-wiring.test.ts`.
+- `EnemyManager`'s import chain pulls in `Slick`, whose `render()` touches
+  `Phaser.Geom.Point` at runtime, so node tests of systems mock phaser minimally
+  (`vi.mock('phaser', ...)` with a `Geom.Point` stub) before importing them.
+- Rendering and tween visuals are verified by `npx tsc --noEmit`, `npm run build`, and a
+  human playtest — there are no visual assertions.
 - Run all three gates (`npx vitest run`, `npx tsc --noEmit`, `npm run build`) before
   declaring a task done.
 
