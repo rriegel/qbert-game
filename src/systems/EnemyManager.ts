@@ -61,6 +61,15 @@ export class EnemyManager {
   }
 
   /**
+   * Re-sync the pyramid reference after a level transition.
+   * LevelSystem.advanceLevel() destroys the old pyramid; enemies (e.g. Slick
+   * reverting cube colors) would otherwise touch the destroyed instance.
+   */
+  setPyramid(pyramid: Pyramid): void {
+    this.pyramid = pyramid;
+  }
+
+  /**
    * Update level to adjust spawn rates
    */
   setLevel(level: number): void {
@@ -101,9 +110,8 @@ export class EnemyManager {
       });
       this.enemies.push(slick);
     } else if (this.currentLevel >= 2 && rand < 0.6) {
-      // Spawn Coily from bottom (randomly left or right)
-      const spawnCol = Math.random() > 0.5 ? 0 : 6;
-      const coily = new Coily(this.scene, 6, spawnCol);
+      // Spawn Coily from top (row 0, col 0) - egg bounces down
+      const coily = new Coily(this.scene, 0, 0);
       this.enemies.push(coily);
     } else {
       // Spawn Red Ball from top
@@ -192,5 +200,43 @@ export class EnemyManager {
       this.spawnTimer.destroy();
     }
     this.clearAllEnemies();
+  }
+
+  /**
+   * Make all Coily enemies fall off the pyramid (when player uses disk)
+   * Returns the number of Coily enemies defeated
+   */
+  makeCoilyFallOff(): number {
+    let defeatedCount = 0;
+    
+    for (const enemy of this.enemies) {
+      if (enemy instanceof Coily && enemy.isAlive) {
+        // Animate Coily falling off
+        enemy.hopOff(enemy.row + 1, enemy.col, () => {
+          enemy.destroy();
+        });
+        defeatedCount++;
+      }
+    }
+    
+    return defeatedCount;
+  }
+
+  /**
+   * Slow down all enemies for a duration
+   */
+  slowEnemies(duration: number): void {
+    for (const enemy of this.enemies) {
+      if (enemy.isAlive) {
+        enemy.setSpeedMultiplier(0.5);
+        
+        // Restore normal speed after duration
+        this.scene.time.delayedCall(duration, () => {
+          if (enemy.isAlive) {
+            enemy.setSpeedMultiplier(1.0);
+          }
+        });
+      }
+    }
   }
 }
