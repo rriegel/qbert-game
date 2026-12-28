@@ -2,8 +2,9 @@
 
 Phaser 3 + TypeScript + Vite recreation of the 1982 Q*bert arcade game. It is a static
 browser game: `npm run build` emits plain assets to `dist/` that can be served by any
-static host. There is no backend, no database, no server runtime, and no CI workflow
-(no `.github/`). Persistence is `localStorage` only (`src/utils/Storage.ts`).
+static host. There is no backend, no database, and no server runtime. Persistence is
+`localStorage` only (`src/utils/Storage.ts`). CI runs the gates on every pull request
+and push to `main` (`.github/workflows/ci.yml`, job `gates`).
 
 ## Commands
 
@@ -20,6 +21,13 @@ Tests run in Vitest's **node** environment (`vitest.config.ts`), `globals: true`
 tests in 13 files. There is no browser/jsdom environment — do not write tests that need
 a DOM or a real Phaser instance. For wiring tests, use the fake-scene helper
 (`tests/helpers/fakeScene.ts`); rules need no scene at all.
+
+## CI
+
+`.github/workflows/ci.yml` runs `npm ci`, `npx tsc --noEmit`, `npx vitest run`, and
+`npm run build` on every pull request and push to `main` (job `gates`). Keep it in sync
+with the local gates — a green local run should mean a green CI run. `main` requires the
+`gates` check before merging.
 
 ## Architecture rule: `src/rules/` is the decision layer
 
