@@ -1,14 +1,19 @@
 import Phaser from 'phaser';
+import {
+  COMBO_CAP,
+  ScoreState,
+  applyCubeScore,
+  enemyDefeatScore,
+  initialScoreState,
+  levelBonus,
+  resetCombo
+} from '../rules/scoring';
 
 export class ScoreSystem {
-  private score: number = 0;
-  private combo: number = 0;
+  private state: ScoreState = initialScoreState();
   private scoreText!: Phaser.GameObjects.Text;
   private comboText!: Phaser.GameObjects.Text;
   private scene: Phaser.Scene;
-
-  private readonly BASE_POINTS = 25;
-  private readonly LEVEL_BONUS_BASE = 250;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -32,19 +37,17 @@ export class ScoreSystem {
   }
 
   public addCubeScore(): void {
-    this.combo++;
-    const multiplier = Math.min(this.combo, 4); // Cap at 4x
-    const points = this.BASE_POINTS * multiplier;
-    this.score += points;
+    const result = applyCubeScore(this.state);
+    this.state = result.state;
     this.updateUI();
 
     // Show floating score text
-    this.showFloatingScore(points, multiplier);
+    this.showFloatingScore(result.points, result.multiplier);
   }
 
   public addLevelBonus(level: number): void {
-    const bonus = this.LEVEL_BONUS_BASE * level;
-    this.score += bonus;
+    const bonus = levelBonus(level);
+    this.state = { ...this.state, score: this.state.score + bonus };
     this.updateUI();
 
     // Show floating bonus text
@@ -66,8 +69,8 @@ export class ScoreSystem {
   }
 
   public addEnemyDefeatScore(count: number = 1): void {
-    const points = 500 * count;
-    this.score += points;
+    const points = enemyDefeatScore(count);
+    this.state = { ...this.state, score: this.state.score + points };
     this.updateUI();
 
     // Show floating score text
@@ -89,30 +92,29 @@ export class ScoreSystem {
   }
 
   public resetCombo(): void {
-    this.combo = 0;
+    this.state = resetCombo(this.state);
     this.updateUI();
   }
 
   public getScore(): number {
-    return this.score;
+    return this.state.score;
   }
 
   public getCombo(): number {
-    return this.combo;
+    return this.state.combo;
   }
 
   public reset(): void {
-    this.score = 0;
-    this.combo = 0;
+    this.state = initialScoreState();
     this.updateUI();
   }
 
   private updateUI(): void {
-    this.scoreText.setText(`Score: ${this.score}`);
-    
-    if (this.combo > 1) {
-      const multiplier = Math.min(this.combo, 4);
-      this.comboText.setText(`Combo: ${this.combo}x (×${multiplier})`);
+    this.scoreText.setText(`Score: ${this.state.score}`);
+
+    if (this.state.combo > 1) {
+      const multiplier = Math.min(this.state.combo, COMBO_CAP);
+      this.comboText.setText(`Combo: ${this.state.combo}x (×${multiplier})`);
     } else {
       this.comboText.setText('');
     }
