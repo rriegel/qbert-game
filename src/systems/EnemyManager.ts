@@ -4,6 +4,11 @@ import { RedBall } from '../entities/enemies/RedBall';
 import { Coily } from '../entities/enemies/Coily';
 import { Slick } from '../entities/enemies/Slick';
 import { Pyramid } from '../entities/Pyramid';
+import {
+  CollisionGate,
+  pickEnemySpawn,
+  spawnIntervalForLevel
+} from '../rules/enemyRules';
 
 export class EnemyManager {
   private scene: Phaser.Scene;
@@ -13,10 +18,7 @@ export class EnemyManager {
   private spawnInterval: number = 5000;
   private currentLevel: number = 1;
   private onPlayerDeath: (() => void) | null = null;
-  private lastCollisionTime: number = 0;
-  private collisionCooldown: number = 5000; // 5 second cooldown between collisions
-  private framesSinceCollision: number = 999; // Frame-based cooldown
-  private minFramesBetweenCollisions: number = 120; // At least 120 frames (2 seconds at 60fps)
+  private collisionGate: CollisionGate = new CollisionGate();
   private isPaused: boolean = false;
 
   constructor(scene: Phaser.Scene, pyramid: Pyramid) {
@@ -42,8 +44,7 @@ export class EnemyManager {
    * Reset collision cooldown (called when player becomes invulnerable)
    */
   resetCollisionCooldown(): void {
-    this.lastCollisionTime = this.scene.time.now;
-    this.framesSinceCollision = 0;
+    this.collisionGate.reset(this.scene.time.now);
   }
 
   /**
@@ -75,7 +76,7 @@ export class EnemyManager {
   setLevel(level: number): void {
     this.currentLevel = level;
     // Spawn faster at higher levels
-    this.spawnInterval = Math.max(2000, 5000 - (level - 1) * 500);
+    this.spawnInterval = spawnIntervalForLevel(level);
     this.spawnTimer.reset({
       delay: this.spawnInterval,
       loop: true,
@@ -100,22 +101,23 @@ export class EnemyManager {
    */
   private spawnEnemy(): void {
     const rand = Math.random();
-    
-    if (this.currentLevel >= 3 && rand < 0.3) {
+    const sideRand = Math.random();
+    const spawn = pickEnemySpawn(this.currentLevel, rand, sideRand);
+
+    if (spawn.kind === 'slick') {
       // Spawn Slick from bottom (randomly left or right)
-      const spawnCol = Math.random() > 0.5 ? 0 : 6;
-      const slick = new Slick(this.scene, 6, spawnCol);
+      const slick = new Slick(this.scene, spawn.row, spawn.col);
       slick.setOnRevertCube((row, col) => {
         this.pyramid.resetCubeColor(row, col);
       });
       this.enemies.push(slick);
-    } else if (this.currentLevel >= 2 && rand < 0.6) {
+    } else if (spawn.kind === 'coily') {
       // Spawn Coily from top (row 0, col 0) - egg bounces down
-      const coily = new Coily(this.scene, 0, 0);
+      const coily = new Coily(this.scene, spawn.row, spawn.col);
       this.enemies.push(coily);
     } else {
       // Spawn Red Ball from top
-      const redBall = new RedBall(this.scene, 0, 0);
+      const redBall = new RedBall(this.scene, spawn.row, spawn.col);
       this.enemies.push(redBall);
     }
   }
@@ -125,7 +127,7 @@ export class EnemyManager {
    */
   update(playerRow: number, playerCol: number, isInvulnerable: boolean = false): void {
     let collisionDetected = false;
-    this.framesSinceCollision++;
+    this.collisionGate.tick();
     
     // Skip all updates if paused
     if (this.isPaused) {
@@ -160,19 +162,18 @@ export class EnemyManager {
         // Check collision with player (only if no collision this frame and enough frames have passed)
         if (!collisionDetected && enemy.isAtPosition(playerRow, playerCol)) {
           const now = this.scene.time.now;
-          const timeSinceLastCollision = now - this.lastCollisionTime;
-          console.log(`Collision detected! Time since last: ${timeSinceLastCollision}ms, Frames since: ${this.framesSinceCollision}, Cooldown: ${this.collisionCooldown}ms, Min frames: ${this.minFramesBetweenCollisions}`);
+          const timeSinceLastCollision = now - this.collisionGate.lastCollisionTime;
+          console.log(`Collision detected! Time since last: ${timeSinceLastCollision}ms, Frames since: ${this.collisionGate.framesSinceCollision}, Cooldown: ${this.collisionGate.cooldownMs}ms, Min frames: ${this.collisionGate.minFrames}`);
           
-          if (timeSinceLastCollision > this.collisionCooldown && this.framesSinceCollision >= this.minFramesBetweenCollisions) {
+          if (this.collisionGate.canAccept(now)) {
             console.log('✓ Collision accepted - triggering player death');
-            this.lastCollisionTime = now;
-            this.framesSinceCollision = 0;
+            this.collisionGate.accept(now);
             collisionDetected = true;
             if (this.onPlayerDeath) {
               this.onPlayerDeath();
             }
           } else {
-            console.log(`✗ Collision rejected - time check: ${timeSinceLastCollision > this.collisionCooldown}, frame check: ${this.framesSinceCollision >= this.minFramesBetweenCollisions}`);
+            console.log(`✗ Collision rejected - time check: ${timeSinceLastCollision > this.collisionGate.cooldownMs}, frame check: ${this.collisionGate.framesSinceCollision >= this.collisionGate.minFrames}`);
           }
         }
       }
