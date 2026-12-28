@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { gridToScreen } from '../../utils/Isometric';
+import { enemyHopDuration } from '../../rules/enemyRules';
 
 export type EnemyDirection = 'down-left' | 'down-right';
 
@@ -172,7 +173,7 @@ export abstract class Enemy {
    */
   setSpeedMultiplier(multiplier: number): void {
     this.speedMultiplier = multiplier;
-    this.hopDuration = this.baseHopDuration / multiplier;
+    this.hopDuration = enemyHopDuration(this.baseHopDuration, multiplier);
   }
 
   /**
