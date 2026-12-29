@@ -6,6 +6,8 @@ import { ScoreSystem } from '../systems/ScoreSystem';
 import { EnemyManager } from '../systems/EnemyManager';
 import { PowerupManager } from '../systems/PowerupManager';
 import { uiDepth } from '../rules/depth';
+import { respawnPositionFor } from '../rules/lifeLoss';
+import type { DeathCause } from '../rules/lifeLoss';
 
 export class GameScene extends Phaser.Scene {
   private player!: Player;
@@ -16,6 +18,8 @@ export class GameScene extends Phaser.Scene {
   private powerupManager!: PowerupManager;
   private isLevelTransitioning: boolean = false;
   private isInvulnerable: boolean = false;
+  /** True from the moment a life is lost until the player respawns. */
+  private isRespawning: boolean = false;
   private levelText!: Phaser.GameObjects.Text;
   private lives: number = 3;
   private livesText!: Phaser.GameObjects.Text;
@@ -29,6 +33,7 @@ export class GameScene extends Phaser.Scene {
     this.lives = 3;
     this.isLevelTransitioning = false;
     this.isInvulnerable = false;
+    this.isRespawning = false;
     
     // Create systems
     this.levelSystem = new LevelSystem(this);
@@ -42,7 +47,7 @@ export class GameScene extends Phaser.Scene {
     
     // Set up enemy manager
     this.enemyManager = new EnemyManager(this, this.levelSystem.pyramid);
-    this.enemyManager.setOnPlayerDeath(() => this.handlePlayerDeath());
+    this.enemyManager.setOnPlayerDeath(() => this.handleLifeLoss('enemy'));
     
     // Set up powerup manager
     this.powerupManager = new PowerupManager(this, this.levelSystem.pyramid);
@@ -80,15 +85,21 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     
-    // Visual indicator for invulnerability (flash player)
+    // Visual indicator for invulnerability (flash player). Alpha is left
+    // alone mid-hop (so the fall fade plays) and while awaiting respawn (a
+    // fallen player stays hidden).
     if (this.isInvulnerable) {
       this.player.graphics.alpha = Math.sin(this.time.now / 100) > 0 ? 1 : 0.3;
-    } else {
+    } else if (!this.player.isHopping && !this.isRespawning) {
       this.player.graphics.alpha = 1;
     }
     
-    // Update enemies (pass invulnerability flag to skip collision detection)
-    this.enemyManager.update(this.player.row, this.player.col, this.isInvulnerable);
+    // Update enemies (skip collision detection while invulnerable or awaiting respawn)
+    this.enemyManager.update(
+      this.player.row,
+      this.player.col,
+      this.isInvulnerable || this.isRespawning
+    );
     
     // Update powerups
     this.powerupManager.update(this.player);
@@ -99,57 +110,53 @@ export class GameScene extends Phaser.Scene {
       this.livesText.setText(`Lives: ${this.lives}`);
     });
     
-    // Check for input and initiate hop if not already hopping
-    if (!this.player.isHopping) {
+    // Check for input and initiate hop if not already hopping or awaiting respawn
+    if (!this.player.isHopping && !this.isRespawning) {
       const direction = this.inputSystem.getDirection();
       if (direction) {
-        this.player.hop(direction, () => {
-          // After hop completes, check if player fell off (alpha = 0)
-          if (this.player.graphics.alpha === 0) {
-            // Player fell off - lose a life and reset combo
-            this.lives = Math.max(0, this.lives - 1);
-            this.livesText.setText(`Lives: ${this.lives}`);
-            this.scoreSystem.resetCombo();
-            
-            if (this.lives <= 0) {
-              // Game over
-              this.time.delayedCall(500, () => {
-                this.scene.start('GameOverScene', { 
-                  score: this.scoreSystem.getScore(), 
-                  level: this.levelSystem.currentLevel 
-                });
-              });
-            } else {
-              // Reset player after a short delay
-              this.time.delayedCall(500, () => {
-                this.player.reset();
-              });
-            }
-          } else {
-            // Landed on pyramid - change cube color and add score
-            const changed = this.levelSystem.pyramid.changeCubeColor(this.player.row, this.player.col);
-            if (changed) {
-              this.scoreSystem.addCubeScore();
-            }
-            
-            // Check if level is complete
-            if (this.levelSystem.isLevelComplete()) {
-              this.handleLevelComplete();
-            }
+        this.player.hop(direction, (outcome) => {
+          if (outcome === 'fell') {
+            // Fell off the pyramid - lose a life
+            this.handleLifeLoss('fall');
+            return;
+          }
+          
+          // Landed on pyramid - change cube color and add score
+          const changed = this.levelSystem.pyramid.changeCubeColor(this.player.row, this.player.col);
+          if (changed) {
+            this.scoreSystem.addCubeScore();
+          }
+          
+          // Check if level is complete
+          if (this.levelSystem.isLevelComplete()) {
+            this.handleLevelComplete();
           }
         });
       }
     }
   }
   
-  private handlePlayerDeath() {
-    // Prevent multiple deaths from same collision
-    if (this.isInvulnerable) {
+  /**
+   * One life is lost — either by falling off the pyramid or by an enemy hit.
+   *
+   *  - enemy hit → respawn on the exact cube where the player died
+   *  - fall      → respawn on the topmost cube (0, 0)
+   *  - every active enemy leaves the board when a life is lost
+   *  - cube colors are never touched (the pyramid keeps its state)
+   *  - input is locked during the respawn delay; the player is briefly
+   *    invulnerable after respawning
+   */
+  private handleLifeLoss(cause: DeathCause): void {
+    // One life per death event (a collision can report more than once)
+    if (this.isRespawning || this.isInvulnerable) {
       return;
     }
     
-    // Set invulnerability immediately
-    this.isInvulnerable = true;
+    const respawn = respawnPositionFor(cause, this.player.row, this.player.col);
+    this.isRespawning = true;
+    
+    // All active enemies disappear from the board
+    this.enemyManager.clearAllEnemies();
     
     // Lose a life (prevent going negative)
     this.lives = Math.max(0, this.lives - 1);
@@ -164,17 +171,19 @@ export class GameScene extends Phaser.Scene {
           level: this.levelSystem.currentLevel 
         });
       });
-    } else {
-      // Reset player after a short delay
-      this.time.delayedCall(500, () => {
-        this.player.reset();
-        
-        // Remove invulnerability after 1.5 seconds
-        this.time.delayedCall(1500, () => {
-          this.isInvulnerable = false;
-        });
-      });
+      return;
     }
+    
+    // Respawn after a short delay, then grant brief invulnerability
+    this.time.delayedCall(500, () => {
+      this.player.respawnAt(respawn.row, respawn.col);
+      this.isRespawning = false;
+      this.isInvulnerable = true;
+      
+      this.time.delayedCall(1500, () => {
+        this.isInvulnerable = false;
+      });
+    });
   }
   
   private handleLevelComplete() {

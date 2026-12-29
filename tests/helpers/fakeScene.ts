@@ -56,6 +56,7 @@ export interface FakeGraphics {
   y: number;
   alpha: number;
   depth: number;
+  destroyed: boolean;
   [key: string]: unknown;
 }
 
@@ -98,7 +99,7 @@ export interface FakeSceneHandles {
 }
 
 function createGraphics(): FakeGraphics {
-  const target: FakeGraphics = { x: 0, y: 0, alpha: 1, depth: 0 };
+  const target: FakeGraphics = { x: 0, y: 0, alpha: 1, depth: 0, destroyed: false };
   const proxy = new Proxy(target, {
     get(obj, prop: string | symbol) {
       if (prop in obj) return obj[prop as string];
@@ -111,6 +112,25 @@ function createGraphics(): FakeGraphics {
         };
         obj[prop as string] = setDepth;
         return setDepth;
+      }
+      if (prop === 'destroy') {
+        // Real method: tests assert that an object left the display list.
+        const destroy = (): FakeGraphics => {
+          target.destroyed = true;
+          return proxy;
+        };
+        obj[prop as string] = destroy;
+        return destroy;
+      }
+      if (prop === 'setPosition') {
+        // Real method: tests assert where an entity was placed.
+        const setPosition = (x: number, y: number): FakeGraphics => {
+          target.x = x;
+          target.y = y;
+          return proxy;
+        };
+        obj[prop as string] = setPosition;
+        return setPosition;
       }
       const fn = (): FakeGraphics => proxy;
       obj[prop as string] = fn;
