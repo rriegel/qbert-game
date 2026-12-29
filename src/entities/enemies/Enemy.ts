@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { gridToScreen } from '../../utils/Isometric';
 import { enemyHopDuration } from '../../rules/enemyRules';
+import { enemyDepth } from '../../rules/depth';
 
 export type EnemyDirection = 'down-left' | 'down-right';
 
@@ -33,7 +34,7 @@ export abstract class Enemy {
     
     this.graphics = scene.add.graphics();
     this.graphics.setPosition(this.screenX, this.screenY);
-    this.graphics.setDepth(row + 1);
+    this.graphics.setDepth(enemyDepth(row));
     this.render();
   }
 
@@ -64,8 +65,8 @@ export abstract class Enemy {
     const startPos = { x: this.screenX, y: this.screenY };
     const targetPos = gridToScreen(targetRow, targetCol);
     
-    // Update depth for proper layering
-    this.graphics.setDepth(targetRow + 1);
+    // Depth follows the target row for the whole hop (front rows draw last)
+    this.graphics.setDepth(enemyDepth(targetRow));
     
     // Animate hop with arc - interpolate from start to target
     this.scene.tweens.add({
@@ -145,6 +146,7 @@ export abstract class Enemy {
    * Animate enemy hopping off the pyramid
    */
   hopOff(targetRow: number, targetCol: number, onComplete: () => void): void {
+    this.graphics.setDepth(enemyDepth(targetRow));
     const targetPos = gridToScreen(targetRow, targetCol);
     const startX = this.screenX;
     const startY = this.screenY;

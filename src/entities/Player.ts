@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { gridToScreen } from '../utils/Isometric';
 import { Direction, resolveHop } from '../rules/movement';
+import { playerDepth, shieldDepth } from '../rules/depth';
 
 export class Player {
   public row: number;
@@ -14,6 +15,7 @@ export class Player {
   
   private scene: Phaser.Scene;
   private shieldGraphics?: Phaser.GameObjects.Graphics;
+  private shieldTween?: Phaser.Tweens.Tween;
 
   constructor(scene: Phaser.Scene, startRow: number = 0, startCol: number = 0) {
     this.scene = scene;
@@ -25,7 +27,7 @@ export class Player {
     this.screenY = screenPos.y;
 
     this.graphics = scene.add.graphics();
-    this.graphics.setDepth(this.row + 1);
+    this.graphics.setDepth(playerDepth(this.row));
     this.render();
   }
 
@@ -35,15 +37,19 @@ export class Player {
   activateShield(): void {
     this.hasShield = true;
     
-    // Create shield glow effect
+    // Replace any previous aura (and stop its loop) so two pulsing tweens
+    // can never fight over the same glow graphics.
     if (this.shieldGraphics) {
       this.shieldGraphics.destroy();
+      this.shieldGraphics = undefined;
     }
+    this.shieldTween?.stop();
     this.shieldGraphics = this.scene.add.graphics();
-    this.shieldGraphics.setDepth(this.row + 1.5);
+    // Overlay band: above every entity, below rides and UI.
+    this.shieldGraphics.setDepth(shieldDepth());
     
     // Pulsing cyan glow around player
-    this.scene.tweens.addCounter({
+    this.shieldTween = this.scene.tweens.addCounter({
       from: 0,
       to: Math.PI * 2,
       duration: 1000,
@@ -70,6 +76,8 @@ export class Player {
    */
   consumeShield(): void {
     this.hasShield = false;
+    this.shieldTween?.stop();
+    this.shieldTween = undefined;
     if (this.shieldGraphics) {
       this.shieldGraphics.destroy();
       this.shieldGraphics = undefined;
@@ -115,7 +123,7 @@ export class Player {
     const screenPos = gridToScreen(this.row, this.col);
     this.screenX = screenPos.x;
     this.screenY = screenPos.y;
-    this.graphics.setDepth(this.row + 1);
+    this.graphics.setDepth(playerDepth(this.row));
     this.graphics.setPosition(this.screenX, this.screenY);
     
     // Update shield position if active
@@ -154,6 +162,10 @@ export class Player {
     
     const targetRow = outcome.row;
     const targetCol = outcome.col;
+    
+    // Adopt the target row's depth for the whole hop so the landing row
+    // determines occlusion (no stale depth while airborne).
+    this.graphics.setDepth(playerDepth(targetRow));
     
     // Get target screen position
     const targetScreen = gridToScreen(targetRow, targetCol);
@@ -291,6 +303,7 @@ export class Player {
    * Destroy the player graphics
    */
   destroy() {
+    this.shieldTween?.stop();
     this.graphics.destroy();
   }
 }

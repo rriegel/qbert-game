@@ -3,7 +3,16 @@ import { createFakeScene } from './helpers/fakeScene';
 import { Cube } from '../src/entities/Cube';
 import { Shield } from '../src/entities/Shield';
 import { Disk } from '../src/entities/Disk';
-import { cubeDepth, powerupDepth, diskDepth } from '../src/rules/depth';
+import { Player } from '../src/entities/Player';
+import { RedBall } from '../src/entities/enemies/RedBall';
+import {
+  cubeDepth,
+  powerupDepth,
+  diskDepth,
+  enemyDepth,
+  playerDepth,
+  shieldDepth
+} from '../src/rules/depth';
 import { PYRAMID_ROWS } from '../src/config/constants';
 
 // Cubes use Phaser.Geom.Point, discs use Phaser.Display.Color — both are
@@ -50,5 +59,48 @@ describe('depth wiring (fake scene)', () => {
     expect(scene.graphics[0].depth).toBe(diskDepth(4));
     expect(scene.graphics[0].depth).toBeGreaterThan(powerupDepth(4));
     expect(scene.graphics[0].depth).toBeGreaterThan(cubeDepth(PYRAMID_ROWS - 1));
+  });
+
+  it('places the player in the entity band above enemies on its row', () => {
+    const scene = createFakeScene();
+    const player = new Player(scene, 0, 0);
+
+    expect(player.graphics.depth).toBe(playerDepth(0));
+    expect(player.graphics.depth).toBeGreaterThan(enemyDepth(0));
+    expect(player.graphics.depth).toBeGreaterThan(powerupDepth(PYRAMID_ROWS + 1));
+  });
+
+  it('updates the player depth to the landing row after a hop', () => {
+    const scene = createFakeScene();
+    const player = new Player(scene, 0, 0);
+
+    player.hop('down-left');
+    // The fake scene runs the hop to completion; depth must now match row 1.
+    expect(player.row).toBe(1);
+    expect(player.graphics.depth).toBe(playerDepth(1));
+  });
+
+  it('keeps an enemy depth on its landing row as it hops down', () => {
+    const scene = createFakeScene();
+    const ball = new RedBall(scene, 0, 0);
+
+    expect(ball.graphics.depth).toBe(enemyDepth(0));
+
+    // scene.time.events[0] is RedBall's move timer (its entry tween ran
+    // synchronously during construction).
+    scene.time.events[0].callback();
+
+    expect(ball.row).toBe(1);
+    expect(ball.graphics.depth).toBe(enemyDepth(1));
+  });
+
+  it('renders the shield aura in the overlay band above every entity', () => {
+    const scene = createFakeScene();
+    const player = new Player(scene, 2, 0);
+    player.activateShield();
+
+    const shieldGraphics = scene.graphics[1];
+    expect(shieldGraphics.depth).toBe(shieldDepth());
+    expect(shieldGraphics.depth).toBeGreaterThan(playerDepth(PYRAMID_ROWS + 1));
   });
 });
