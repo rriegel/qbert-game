@@ -10,6 +10,7 @@ import { ScoreSystem } from './ScoreSystem';
 import { DISC_SPAWN, DISC_RIDE_DURATION, DISC_STAND_OFFSET } from '../config/constants';
 import { gridToScreen } from '../utils/Isometric';
 import { pickPowerupKind, pickPowerupSpawn, milestoneCrossed } from '../rules/powerupRules';
+import { rideDepth, uiDepth } from '../rules/depth';
 
 export class PowerupManager {
   private scene: Phaser.Scene;
@@ -114,6 +115,7 @@ export class PowerupManager {
     });
     text.setOrigin(0.5);
     text.setScrollFactor(0);
+    text.setDepth(uiDepth());
     
     this.scene.tweens.add({
       targets: text,
@@ -187,7 +189,7 @@ export class PowerupManager {
         const arcOffset = -60 * t * (1 - t);
         const y = startY + dy * t + arcOffset;
         disk.setRidePosition(x, y);
-        player.graphics.setDepth(1000);
+        player.graphics.setDepth(rideDepth());
         player.graphics.setPosition(x, y - DISC_STAND_OFFSET);
       },
       onComplete: () => {
@@ -217,6 +219,7 @@ export class PowerupManager {
       });
       text.setOrigin(0.5);
       text.setScrollFactor(0);
+      text.setDepth(uiDepth());
       
       this.scene.tweens.add({
         targets: text,
@@ -247,6 +250,7 @@ export class PowerupManager {
       });
       text.setOrigin(0.5);
       text.setScrollFactor(0);
+      text.setDepth(uiDepth());
       
       this.scene.tweens.add({
         targets: text,
@@ -295,6 +299,7 @@ export class PowerupManager {
       });
       text.setOrigin(0.5);
       text.setScrollFactor(0);
+      text.setDepth(uiDepth());
       
       this.scene.tweens.add({
         targets: text,
@@ -366,6 +371,7 @@ export class PowerupManager {
       });
       text.setOrigin(0.5);
       text.setScrollFactor(0);
+      text.setDepth(uiDepth());
       
       this.scene.tweens.add({
         targets: text,

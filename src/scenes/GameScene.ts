@@ -5,6 +5,7 @@ import { LevelSystem } from '../systems/LevelSystem';
 import { ScoreSystem } from '../systems/ScoreSystem';
 import { EnemyManager } from '../systems/EnemyManager';
 import { PowerupManager } from '../systems/PowerupManager';
+import { uiDepth } from '../rules/depth';
 
 export class GameScene extends Phaser.Scene {
   private player!: Player;
@@ -55,22 +56,22 @@ export class GameScene extends Phaser.Scene {
     this.add.text(10, 70, 'Q*bert - Phase 4: Enemies', {
       fontSize: '18px',
       color: '#ffffff'
-    });
+    }).setDepth(uiDepth());
     
     this.add.text(10, 95, 'Use arrow keys to hop diagonally', {
       fontSize: '14px',
       color: '#aaaaaa'
-    });
+    }).setDepth(uiDepth());
     
     this.levelText = this.add.text(10, 120, 'Level: 1', {
       fontSize: '14px',
       color: '#aaaaaa'
-    });
+    }).setDepth(uiDepth());
     
     this.livesText = this.add.text(10, 145, 'Lives: 3', {
       fontSize: '14px',
       color: '#ff6666'
-    });
+    }).setDepth(uiDepth());
   }
 
   update() {
@@ -192,7 +193,7 @@ export class GameScene extends Phaser.Scene {
       fontFamily: 'Arial',
       align: 'center'
     }).setOrigin(0.5);
-    completeText.setDepth(1000);
+    completeText.setDepth(uiDepth());
     
     // Advance to next level after delay
     this.time.delayedCall(2000, () => {
