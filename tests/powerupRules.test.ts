@@ -3,7 +3,8 @@ import {
   pickPowerupKind,
   pickPowerupSpawn,
   extraLifeMilestone,
-  milestoneCrossed
+  milestoneCrossed,
+  enemyHitOutcome
 } from '../src/rules/powerupRules';
 import { isValidPosition } from '../src/utils/Isometric';
 
@@ -139,6 +140,16 @@ describe('powerupRules', () => {
 
     it('(20000, 1) → 2', () => {
       expect(milestoneCrossed(20000, 1)).toBe(2);
+    });
+  });
+
+  describe('enemyHitOutcome', () => {
+    it('a shield absorbs one enemy hit', () => {
+      expect(enemyHitOutcome(true)).toBe('absorbed');
+    });
+
+    it('without a shield an enemy hit costs a life', () => {
+      expect(enemyHitOutcome(false)).toBe('death');
     });
   });
 });

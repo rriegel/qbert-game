@@ -43,3 +43,14 @@ export function milestoneCrossed(score: number, lastReached: number, milestone: 
   const current = extraLifeMilestone(score, milestone);
   return current > lastReached ? current : null;
 }
+
+export type EnemyHitOutcome = 'absorbed' | 'death';
+
+/**
+ * What an enemy hit does to the player. A Shield powerup absorbs exactly one
+ * hit (the shield lasts until it is hit or the level ends); without one the
+ * hit costs a life.
+ */
+export function enemyHitOutcome(hasShield: boolean): EnemyHitOutcome {
+  return hasShield ? 'absorbed' : 'death';
+}
