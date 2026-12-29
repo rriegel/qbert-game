@@ -485,17 +485,27 @@
 485|8. UI.update()                    // Update HUD
 486|```
 487|
-488|### Depth Sorting
-489|
-490|```typescript
-491|// Render order (back to front)
-492|1. Background
-493|2. Pyramid row 0 (top)
-494|3. Pyramid row 1
-495|4. ... (entities on pyramid)
-496|5. Pyramid row 6 (bottom)
-497|6. Enemies (sorted by Y position)
-498|7. Player (sorted by Y position)
-499|8. Power-ups
-500|9. UI overlay
-501|
+### Depth Sorting
+
+Render order is explicit via Phaser depth bands (`DEPTH` / `DEPTH_ROW_STRIDE` in
+`src/config/constants.ts`; pure helpers in `src/rules/depth.ts`). Every object class owns
+a disjoint band, so two classes can never tie and fall back to display-list creation
+order.
+
+```typescript
+// Back to front: band base + row * DEPTH_ROW_STRIDE
+cubeDepth(row)      // 0     + row*10       pyramid cubes (back to front)
+powerupDepth(row)   // 1000  + row*10       Shield / SlowMo / Paintbrush, above the board
+diskDepth(row)      // 1000  + row*10 + 5   discs (above buffs on the same row)
+enemyDepth(row)     // 2000  + row*10       RedBall / Coily / Slick
+playerDepth(row)    // 2000  + row*10 + 5   Q*bert, above enemies on the same row
+shieldDepth()       // 3000                 player shield aura
+rideDepth()         // 4000                 player while a disc-ride tween owns it
+uiDepth()           // 5000                 HUD, floating text, notifications, banners
+```
+
+Ordering inside a band is by grid row, so a row further down the pyramid (closer to the
+viewer) draws above the row behind it. Entities adopt the target row's depth at hop start
+so their order is stable for the whole hop. Entities, entities' graphics and UI always use
+these helpers — never raw `setDepth()` literals.
+```

@@ -209,7 +209,7 @@ interface PlayerState {
   - x = (col - row/2) * CUBE_WIDTH + ORIGIN_X
   - y = row * CUBE_HEIGHT + ORIGIN_Y
 - Cubes rendered as 3 parallelograms (top, left, right faces)
-- Depth sorting: render back-to-front (row 0 first, row 6 last)
+- Depth sorting: explicit layer bands (`src/rules/depth.ts`) — cubes by row, then powerups, then enemies/player, then shield/ride/UI overlays (see TECHNICAL_DESIGN.md#depth-sorting)
 
 ### Animation System
 - Phaser Tween Manager for smooth animations
