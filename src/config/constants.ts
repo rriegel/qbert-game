@@ -52,6 +52,10 @@ export const COLORS = {
 // Player
 export const PLAYER_HOP_DURATION = 300;
 export const PLAYER_START_LIVES = 3;
+// Brief grace after the player is placed on a cube without moving there
+// himself: respawning after a life loss, or arriving on the top cube via a
+// disc ride (a spawning enemy may be sitting on (0, 0) at that moment).
+export const INVULNERABILITY_DURATION_MS = 1500;
 
 // Discs (classic floating platforms beside the pyramid)
 export const DISC_RIDE_DURATION = 1200; // ms to ride from edge cube to top

@@ -9,6 +9,7 @@ import { uiDepth } from '../rules/depth';
 import { respawnPositionFor } from '../rules/lifeLoss';
 import type { DeathCause } from '../rules/lifeLoss';
 import { enemyHitOutcome } from '../rules/powerupRules';
+import { INVULNERABILITY_DURATION_MS } from '../config/constants';
 
 export class GameScene extends Phaser.Scene {
   private player!: Player;
@@ -21,6 +22,8 @@ export class GameScene extends Phaser.Scene {
   private isInvulnerable: boolean = false;
   /** True from the moment a life is lost until the player respawns. */
   private isRespawning: boolean = false;
+  /** Guards the invulnerability timer so a newer grace window wins. */
+  private invulnerabilityToken: number = 0;
   private levelText!: Phaser.GameObjects.Text;
   private lives: number = 3;
   private livesText!: Phaser.GameObjects.Text;
@@ -35,6 +38,7 @@ export class GameScene extends Phaser.Scene {
     this.isLevelTransitioning = false;
     this.isInvulnerable = false;
     this.isRespawning = false;
+    this.invulnerabilityToken = 0;
     
     // Create systems
     this.levelSystem = new LevelSystem(this);
@@ -131,6 +135,13 @@ export class GameScene extends Phaser.Scene {
             return;
           }
           
+          if (outcome === 'ride') {
+            // The disc sets the player down on the top cube with no warning:
+            // grant the respawn grace so a spawning enemy sitting on (0, 0)
+            // cannot take a life on arrival.
+            this.grantInvulnerability();
+          }
+          
           // Landed on pyramid - change cube color and add score
           const changed = this.levelSystem.pyramid.changeCubeColor(this.player.row, this.player.col);
           if (changed) {
@@ -144,6 +155,24 @@ export class GameScene extends Phaser.Scene {
         });
       }
     }
+  }
+  
+  /**
+   * Brief invulnerability window: used when the player is placed on a cube
+   * without having hopped there himself (respawn after a life loss, or a
+   * disc ride landing on the top cube).
+   */
+  private grantInvulnerability(): void {
+    this.isInvulnerable = true;
+    const token = ++this.invulnerabilityToken;
+    
+    this.time.delayedCall(INVULNERABILITY_DURATION_MS, () => {
+      // A newer window may have started in the meantime — only clear if it
+      // is still the active one.
+      if (token === this.invulnerabilityToken) {
+        this.isInvulnerable = false;
+      }
+    });
   }
   
   /**
@@ -214,11 +243,7 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(500, () => {
       this.player.respawnAt(respawn.row, respawn.col);
       this.isRespawning = false;
-      this.isInvulnerable = true;
-      
-      this.time.delayedCall(1500, () => {
-        this.isInvulnerable = false;
-      });
+      this.grantInvulnerability();
     });
   }
   

@@ -4,11 +4,12 @@ import { Direction, resolveHop } from '../rules/movement';
 import { playerDepth, shieldDepth } from '../rules/depth';
 
 /**
- * Result of a hop: `landed` on a cube (or finished a disc ride) / `fell`
- * off the edge of the pyramid. The scene uses this — not sprite alpha — to
- * decide whether a life was lost.
+ * Result of a hop: `landed` on a cube / `fell` off the edge of the pyramid /
+ * `ride` finished a disc ride to the top cube. The scene uses this — not
+ * sprite alpha — to decide whether a life was lost, and treats `ride`
+ * specially because the landing position is forced.
  */
-export type HopOutcome = 'landed' | 'fell';
+export type HopOutcome = 'landed' | 'fell' | 'ride';
 
 export class Player {
   public row: number;
@@ -251,7 +252,7 @@ export class Player {
         // isHopping stays true (input locked) until the ride completes.
         this.powerupManager.collectDisk(disk, this, () => {
           this.isHopping = false;
-          onComplete?.('landed');
+          onComplete?.('ride');
         });
       }
     });
