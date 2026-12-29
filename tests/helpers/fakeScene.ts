@@ -84,6 +84,7 @@ export interface FakeSceneHandles {
       stop: () => void;
       destroy: () => void;
     };
+    killTweensOf: (target: unknown) => void;
   };
   scene: { start: () => void };
   add: {
@@ -245,6 +246,9 @@ export function createFakeScene(options: FakeSceneOptions = {}): FakeScene {
       if (onUpdate) onUpdate(counter);
       if (onComplete) onComplete();
       return counter;
+    },
+    killTweensOf() {
+      // Recorded no-op: nothing in the fake owns live tweens to kill.
     }
   };
 

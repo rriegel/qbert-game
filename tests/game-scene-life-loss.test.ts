@@ -1,8 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { createFakeScene, type FakeScene } from './helpers/fakeScene';
-import { GameScene } from '../src/scenes/GameScene';
-import type { Player } from '../src/entities/Player';
-import type { Pyramid } from '../src/entities/Pyramid';
+import { createGameSceneHarness, spawnEnemy } from './helpers/gameSceneHarness';
 import { gridToScreen } from '../src/utils/Isometric';
 
 // GameScene extends Phaser.Scene and pulls in the whole entity graph. The
@@ -33,74 +30,13 @@ vi.mock('phaser', () => ({
   }
 }));
 
-type KeyName = 'up' | 'down' | 'left' | 'right';
-type Keys = Record<KeyName, { isDown: boolean }>;
-
-/**
- * The scene's fields are private; this integration test drives the public
- * lifecycle (create/update/flushDelayed) and inspects the resulting state.
- */
-interface GameInternals {
-  player: Player;
-  lives: number;
-  levelSystem: { pyramid: Pyramid };
-}
-
-interface Harness {
-  scene: FakeScene;
-  game: GameScene;
-  internals: GameInternals;
-  /** Hold one direction key for a single update (the fake hop completes sync). */
-  hop(key: KeyName): void;
-}
-
-function setup(): Harness {
-  const scene = createFakeScene();
-  const keys: Keys = {
-    up: { isDown: false },
-    down: { isDown: false },
-    left: { isDown: false },
-    right: { isDown: false }
-  };
-  const keyboard = scene.input.keyboard as unknown as {
-    createCursorKeys: () => Record<string, unknown>;
-    addKeys: () => Record<string, unknown>;
-  };
-  keyboard.createCursorKeys = () => keys as unknown as Record<string, unknown>;
-  keyboard.addKeys = () => ({});
-
-  const game = new GameScene();
-  Object.assign(game, scene);
-  game.create();
-
-  const internals = game as unknown as GameInternals;
-  const hop = (key: KeyName): void => {
-    keys[key].isDown = true;
-    game.update();
-    keys[key].isDown = false;
-  };
-
-  return { scene, game, internals, hop };
-}
-
-/** Spawn an enemy through the manager's spawn timer; returns its graphics. */
-function spawnEnemy(scene: FakeScene): ReturnType<typeof scene.add.graphics> {
-  const before = scene.graphics.length;
-  // scene.time.events[0] is EnemyManager's spawn timer (level 1 → RedBall at
-  // the top corner; its entry tween completes synchronously).
-  scene.time.events[0].callback();
-  const enemyGraphics = scene.graphics[before];
-  expect(scene.graphics.length).toBe(before + 1);
-  return enemyGraphics;
-}
-
 describe('GameScene life loss (fake scene)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
   it('respawns on the top cube and clears enemies after falling off the pyramid', () => {
-    const { scene, internals, hop } = setup();
+    const { scene, internals, hop } = createGameSceneHarness();
 
     // Walk down the left edge to (4, 0), coloring each cube on the way.
     for (let i = 0; i < 4; i++) hop('down');
@@ -128,7 +64,7 @@ describe('GameScene life loss (fake scene)', () => {
   });
 
   it('respawns on the death cube and clears enemies after an enemy hit', () => {
-    const { scene, game, internals, hop } = setup();
+    const { scene, game, internals, hop } = createGameSceneHarness();
 
     // Hop down-right to (1, 1) — not the top cube — coloring it.
     hop('right');
@@ -165,7 +101,7 @@ describe('GameScene life loss (fake scene)', () => {
   });
 
   it('only takes one life for a single death event', () => {
-    const { scene, game, internals, hop } = setup();
+    const { scene, game, internals, hop } = createGameSceneHarness();
 
     hop('right'); // (1, 1)
     vi.spyOn(Math, 'random').mockReturnValue(0.9);

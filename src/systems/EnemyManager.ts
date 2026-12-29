@@ -10,6 +10,8 @@ import {
   spawnIntervalForLevel
 } from '../rules/enemyRules';
 
+export type CollisionOutcome = 'death' | 'absorbed';
+
 export class EnemyManager {
   private scene: Phaser.Scene;
   private pyramid: Pyramid;
@@ -17,7 +19,7 @@ export class EnemyManager {
   private spawnTimer: Phaser.Time.TimerEvent;
   private spawnInterval: number = 5000;
   private currentLevel: number = 1;
-  private onPlayerDeath: (() => void) | null = null;
+  private onPlayerCollision: ((enemy: Enemy) => CollisionOutcome) | null = null;
   private collisionGate: CollisionGate = new CollisionGate();
   private isPaused: boolean = false;
 
@@ -34,10 +36,13 @@ export class EnemyManager {
   }
 
   /**
-   * Set callback for when player collides with enemy
+   * Set callback for when the player collides with an enemy. The callback
+   * returns what the hit does: `'death'` costs a life (scene handles it);
+   * `'absorbed'` means a shield took the hit — the colliding enemy is
+   * destroyed and the player carries on.
    */
-  setOnPlayerDeath(callback: () => void): void {
-    this.onPlayerDeath = callback;
+  setOnPlayerCollision(callback: (enemy: Enemy) => CollisionOutcome): void {
+    this.onPlayerCollision = callback;
   }
 
   /**
@@ -169,8 +174,10 @@ export class EnemyManager {
             console.log('✓ Collision accepted - triggering player death');
             this.collisionGate.accept(now);
             collisionDetected = true;
-            if (this.onPlayerDeath) {
-              this.onPlayerDeath();
+            const outcome = this.onPlayerCollision ? this.onPlayerCollision(enemy) : 'death';
+            if (outcome === 'absorbed') {
+              // Shield took the hit: the enemy is knocked out of play.
+              enemy.destroy();
             }
           } else {
             console.log(`✗ Collision rejected - time check: ${timeSinceLastCollision > this.collisionGate.cooldownMs}, frame check: ${this.collisionGate.framesSinceCollision >= this.collisionGate.minFrames}`);

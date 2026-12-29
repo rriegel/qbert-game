@@ -8,6 +8,7 @@ import { PowerupManager } from '../systems/PowerupManager';
 import { uiDepth } from '../rules/depth';
 import { respawnPositionFor } from '../rules/lifeLoss';
 import type { DeathCause } from '../rules/lifeLoss';
+import { enemyHitOutcome } from '../rules/powerupRules';
 
 export class GameScene extends Phaser.Scene {
   private player!: Player;
@@ -47,7 +48,16 @@ export class GameScene extends Phaser.Scene {
     
     // Set up enemy manager
     this.enemyManager = new EnemyManager(this, this.levelSystem.pyramid);
-    this.enemyManager.setOnPlayerDeath(() => this.handleLifeLoss('enemy'));
+    this.enemyManager.setOnPlayerCollision(() => {
+      // A shield absorbs one hit; the enemy is knocked out of play.
+      if (enemyHitOutcome(this.player.hasShield) === 'absorbed') {
+        this.player.consumeShield();
+        this.showCallout('Shield Absorbed!', '#00ffff');
+        return 'absorbed';
+      }
+      this.handleLifeLoss('enemy');
+      return 'death';
+    });
     
     // Set up powerup manager
     this.powerupManager = new PowerupManager(this, this.levelSystem.pyramid);
@@ -137,6 +147,29 @@ export class GameScene extends Phaser.Scene {
   }
   
   /**
+   * Short fading callout in the UI band (same style as powerup notifications).
+   */
+  private showCallout(message: string, color: string): void {
+    const text = this.add.text(400, 200, message, {
+      fontSize: '24px',
+      color,
+      fontFamily: 'monospace'
+    });
+    text.setOrigin(0.5);
+    text.setScrollFactor(0);
+    text.setDepth(uiDepth());
+    
+    this.tweens.add({
+      targets: text,
+      y: 150,
+      alpha: 0,
+      duration: 1500,
+      ease: 'Power2',
+      onComplete: () => text.destroy()
+    });
+  }
+  
+  /**
    * One life is lost — either by falling off the pyramid or by an enemy hit.
    *
    *  - enemy hit → respawn on the exact cube where the player died
@@ -154,6 +187,9 @@ export class GameScene extends Phaser.Scene {
     
     const respawn = respawnPositionFor(cause, this.player.row, this.player.col);
     this.isRespawning = true;
+    
+    // Losing a life ends the shield (until hit or level end)
+    this.player.consumeShield();
     
     // All active enemies disappear from the board
     this.enemyManager.clearAllEnemies();
@@ -209,6 +245,8 @@ export class GameScene extends Phaser.Scene {
       completeText.destroy();
       this.levelSystem.advanceLevel();
       this.player.reset();
+      // Shield lasts until hit or level end — a new round clears it
+      this.player.consumeShield();
       
       // Clear all enemies and powerups from previous level
       this.enemyManager.clearAllEnemies();
