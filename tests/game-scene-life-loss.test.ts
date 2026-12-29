@@ -100,6 +100,37 @@ describe('GameScene life loss (fake scene)', () => {
     expect(internals.levelSystem.pyramid.isCubeColored(1, 1)).toBe(true);
   });
 
+  it('does not collide with an enemy while it is still entering the board', () => {
+    const { scene, game, internals } = createGameSceneHarness();
+    vi.spyOn(Math, 'random').mockReturnValue(0.9);
+
+    // Hold the RedBall's entry tween open so it stays airborne above (0, 0),
+    // where the player is standing.
+    let entryTween: Record<string, unknown> | undefined;
+    const tweens = scene.tweens as unknown as {
+      add: (config: Record<string, unknown>) => { stop: () => void; destroy: () => void };
+    };
+    const realAdd = tweens.add;
+    tweens.add = (config) => {
+      entryTween = config;
+      return { stop() {}, destroy() {} };
+    };
+    const enemyGraphics = spawnEnemy(scene);
+    tweens.add = realAdd;
+    expect(entryTween).toBeDefined();
+
+    scene.time.now = 6001;
+    game.update();
+    expect(internals.lives).toBe(3); // still descending — not collidable
+    expect(enemyGraphics.destroyed).toBe(false);
+
+    // The enemy lands on the player's cube and is dangerous from then on.
+    (entryTween?.onComplete as () => void)();
+    game.update();
+    expect(internals.lives).toBe(2);
+    expect(enemyGraphics.destroyed).toBe(true); // life loss clears the board
+  });
+
   it('only takes one life for a single death event', () => {
     const { scene, game, internals, hop } = createGameSceneHarness();
 

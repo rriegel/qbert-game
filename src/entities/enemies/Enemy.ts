@@ -19,6 +19,12 @@ export abstract class Enemy {
   protected baseHopDuration: number = 400;
   protected hopDuration: number = 400;
   protected isHopping: boolean = false;
+  /**
+   * True while the spawn entry tween (descent from off-screen) is still
+   * playing. The logical row/col is the spawn cube from construction, but
+   * the sprite is not on that cube yet — collision starts when it lands.
+   */
+  protected isEntering: boolean = false;
   protected speedMultiplier: number = 1.0;
 
   constructor(scene: Phaser.Scene, row: number, col: number) {
@@ -98,11 +104,12 @@ export abstract class Enemy {
 
   /**
    * Check if enemy is at the same position as another entity
-   * Only returns true if the hop animation has completed
+   * Only returns true once the entry tween has landed the sprite on the cube
+   * and no hop animation is in flight.
    */
   isAtPosition(row: number, col: number): boolean {
-    // Don't check collision while hopping
-    if (this.isHopping) {
+    // Not collidable while entering the board or mid-hop
+    if (this.isHopping || this.isEntering) {
       return false;
     }
     return this.row === row && this.col === col;
@@ -115,13 +122,17 @@ export abstract class Enemy {
     const targetX = this.screenX;
     const targetY = this.screenY;
     this.graphics.setPosition(targetX, targetY - 200);
+    this.isEntering = true;
     this.scene.tweens.add({
       targets: this.graphics,
       x: targetX,
       y: targetY,
       duration: 500,
       ease: 'Bounce.easeOut',
-      onComplete: () => onComplete()
+      onComplete: () => {
+        this.isEntering = false;
+        onComplete();
+      }
     });
   }
 
@@ -132,13 +143,17 @@ export abstract class Enemy {
     const targetX = this.screenX;
     const targetY = this.screenY;
     this.graphics.setPosition(targetX, targetY + 200);
+    this.isEntering = true;
     this.scene.tweens.add({
       targets: this.graphics,
       x: targetX,
       y: targetY,
       duration: 500,
       ease: 'Cubic.easeOut',
-      onComplete: () => onComplete()
+      onComplete: () => {
+        this.isEntering = false;
+        onComplete();
+      }
     });
   }
 
