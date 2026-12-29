@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { gridToScreen } from '../../utils/Isometric';
 import { enemyHopDuration } from '../../rules/enemyRules';
+import { enemyDepth } from '../../rules/depth';
 
 export type EnemyDirection = 'down-left' | 'down-right';
 
@@ -18,6 +19,12 @@ export abstract class Enemy {
   protected baseHopDuration: number = 400;
   protected hopDuration: number = 400;
   protected isHopping: boolean = false;
+  /**
+   * True while the spawn entry tween (descent from off-screen) is still
+   * playing. The logical row/col is the spawn cube from construction, but
+   * the sprite is not on that cube yet — collision starts when it lands.
+   */
+  protected isEntering: boolean = false;
   protected speedMultiplier: number = 1.0;
 
   constructor(scene: Phaser.Scene, row: number, col: number) {
@@ -33,7 +40,7 @@ export abstract class Enemy {
     
     this.graphics = scene.add.graphics();
     this.graphics.setPosition(this.screenX, this.screenY);
-    this.graphics.setDepth(row + 1);
+    this.graphics.setDepth(enemyDepth(row));
     this.render();
   }
 
@@ -64,8 +71,8 @@ export abstract class Enemy {
     const startPos = { x: this.screenX, y: this.screenY };
     const targetPos = gridToScreen(targetRow, targetCol);
     
-    // Update depth for proper layering
-    this.graphics.setDepth(targetRow + 1);
+    // Depth follows the target row for the whole hop (front rows draw last)
+    this.graphics.setDepth(enemyDepth(targetRow));
     
     // Animate hop with arc - interpolate from start to target
     this.scene.tweens.add({
@@ -97,11 +104,12 @@ export abstract class Enemy {
 
   /**
    * Check if enemy is at the same position as another entity
-   * Only returns true if the hop animation has completed
+   * Only returns true once the entry tween has landed the sprite on the cube
+   * and no hop animation is in flight.
    */
   isAtPosition(row: number, col: number): boolean {
-    // Don't check collision while hopping
-    if (this.isHopping) {
+    // Not collidable while entering the board or mid-hop
+    if (this.isHopping || this.isEntering) {
       return false;
     }
     return this.row === row && this.col === col;
@@ -114,13 +122,17 @@ export abstract class Enemy {
     const targetX = this.screenX;
     const targetY = this.screenY;
     this.graphics.setPosition(targetX, targetY - 200);
+    this.isEntering = true;
     this.scene.tweens.add({
       targets: this.graphics,
       x: targetX,
       y: targetY,
       duration: 500,
       ease: 'Bounce.easeOut',
-      onComplete: () => onComplete()
+      onComplete: () => {
+        this.isEntering = false;
+        onComplete();
+      }
     });
   }
 
@@ -131,13 +143,17 @@ export abstract class Enemy {
     const targetX = this.screenX;
     const targetY = this.screenY;
     this.graphics.setPosition(targetX, targetY + 200);
+    this.isEntering = true;
     this.scene.tweens.add({
       targets: this.graphics,
       x: targetX,
       y: targetY,
       duration: 500,
       ease: 'Cubic.easeOut',
-      onComplete: () => onComplete()
+      onComplete: () => {
+        this.isEntering = false;
+        onComplete();
+      }
     });
   }
 
@@ -145,6 +161,7 @@ export abstract class Enemy {
    * Animate enemy hopping off the pyramid
    */
   hopOff(targetRow: number, targetCol: number, onComplete: () => void): void {
+    this.graphics.setDepth(enemyDepth(targetRow));
     const targetPos = gridToScreen(targetRow, targetCol);
     const startX = this.screenX;
     const startY = this.screenY;

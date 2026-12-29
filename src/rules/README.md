@@ -1,7 +1,7 @@
 # src/rules — pure game rules
 
 Phaser-free modules that hold the game's decisions (scoring, level progression, cube
-colors, movement, spawning, collision timing, input mapping). Systems and entities keep
+colors, movement, spawning, collision timing, input mapping, render depth layering). Systems and entities keep
 Phaser state and rendering and delegate every decision here.
 
 ## Rules

@@ -3,6 +3,7 @@ import { Powerup } from './Powerup';
 import { gridToScreen } from '../utils/Isometric';
 import { CUBE_WIDTH, CUBE_HEIGHT } from '../config/constants';
 import { isDiskTargetFor } from '../rules/movement';
+import { diskDepth } from '../rules/depth';
 import type { Direction } from '../rules/movement';
 
 /**
@@ -34,6 +35,9 @@ export class Disk extends Powerup {
       this.screenY = edgePos.y - CUBE_HEIGHT * 0.7;
     }
     this.graphics.setPosition(this.screenX, this.screenY);
+    // Same band as buff powerups, above them on the same row (never clipped
+    // by cube faces below it).
+    this.graphics.setDepth(diskDepth(row));
   }
 
   /**

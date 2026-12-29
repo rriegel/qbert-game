@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { gridToScreen } from '../utils/Isometric';
+import { powerupDepth } from '../rules/depth';
 
 export class Powerup {
   public row: number;
@@ -24,7 +25,7 @@ export class Powerup {
     this.screenY = screenPos.y;
     
     this.graphics = scene.add.graphics();
-    this.graphics.setDepth(row + 1);
+    this.graphics.setDepth(powerupDepth(row));
     this.graphics.setPosition(this.screenX, this.screenY);
     this.render();
   }

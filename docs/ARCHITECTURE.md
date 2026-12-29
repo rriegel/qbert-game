@@ -126,7 +126,7 @@ BootScene --> TitleScene --> GameScene --> GameOverScene
 - Slick/Sam: downward movement, color reversion
 
 **Power-ups**
-- Shield: temporary invincibility
+- Shield: absorbs one enemy hit (knocks that enemy out); lasts until hit or level end
 - SlowMo: reduces enemy speed
 - Paintbrush: instant cube coloring
 
@@ -155,15 +155,27 @@ BootScene --> TitleScene --> GameScene --> GameOverScene
    - Check level completion
 5. If invalid:
    - Animate fall off edge
-   - Decrement lives
-   - Respawn at top or game over
+   - Lose a life: clear every active enemy, keep cube colors
+   - Respawn on the topmost cube (0, 0) or game over
+
+### Life Loss & Respawn
+- **Fall off the pyramid:** respawn on the topmost cube (0, 0).
+- **Enemy hit:** respawn on the exact cube where the player died.
+- **Both cases:** all active enemies leave the board, already-colored cubes keep their
+  colors, combo resets, input is locked for the respawn delay and the player is briefly
+  invulnerable after respawning.
+- Position is decided by `respawnPositionFor()` (`src/rules/lifeLoss.ts`) and enforced by
+  `tests/game-scene-life-loss.test.ts`.
 
 ### Enemy Spawn Sequence
 1. LevelSystem determines spawn timing
 2. Select enemy type based on level config
-3. Spawn at top of pyramid
-4. Enemy begins movement pattern
-5. CollisionSystem monitors for player contact
+3. Spawn at top of pyramid (or bottom corner for Slick/Sam)
+4. Entry tween lands the sprite on the spawn cube — enemies are not collidable
+   until the entry tween completes (`Enemy.isEntering`), so a spawn cannot kill a
+   player standing on the cube before the enemy visually arrives
+5. Enemy begins its movement pattern
+6. Collision checks run per frame for contact
 
 ## State Management
 
@@ -209,7 +221,7 @@ interface PlayerState {
   - x = (col - row/2) * CUBE_WIDTH + ORIGIN_X
   - y = row * CUBE_HEIGHT + ORIGIN_Y
 - Cubes rendered as 3 parallelograms (top, left, right faces)
-- Depth sorting: render back-to-front (row 0 first, row 6 last)
+- Depth sorting: explicit layer bands (`src/rules/depth.ts`) — cubes by row, then powerups, then enemies/player, then shield/ride/UI overlays (see TECHNICAL_DESIGN.md#depth-sorting)
 
 ### Animation System
 - Phaser Tween Manager for smooth animations

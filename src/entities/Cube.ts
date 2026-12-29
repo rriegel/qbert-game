@@ -7,6 +7,7 @@ import {
   isCubeComplete,
   shadeColor as shadeColorRule
 } from '../rules/cubeRules';
+import { cubeDepth } from '../rules/depth';
 import type { CubeState } from '../rules/cubeRules';
 
 export class Cube {
@@ -34,7 +35,7 @@ export class Cube {
     this.screenY = screenPos.y;
     
     this.graphics = scene.add.graphics();
-    this.graphics.setDepth(row);
+    this.graphics.setDepth(cubeDepth(row));
     this.render();
   }
 

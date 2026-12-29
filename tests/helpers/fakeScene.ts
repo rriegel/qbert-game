@@ -56,6 +56,7 @@ export interface FakeGraphics {
   y: number;
   alpha: number;
   depth: number;
+  destroyed: boolean;
   [key: string]: unknown;
 }
 
@@ -78,7 +79,12 @@ export interface FakeSceneHandles {
   graphics: FakeGraphics[];
   tweens: {
     add: (config: Record<string, unknown>) => FakeTween;
-    addCounter: (config: Record<string, unknown>) => { getValue: () => unknown };
+    addCounter: (config: Record<string, unknown>) => {
+      getValue: () => unknown;
+      stop: () => void;
+      destroy: () => void;
+    };
+    killTweensOf: (target: unknown) => void;
   };
   scene: { start: () => void };
   add: {
@@ -94,11 +100,39 @@ export interface FakeSceneHandles {
 }
 
 function createGraphics(): FakeGraphics {
-  const target: FakeGraphics = { x: 0, y: 0, alpha: 1, depth: 0 };
+  const target: FakeGraphics = { x: 0, y: 0, alpha: 1, depth: 0, destroyed: false };
   const proxy = new Proxy(target, {
     get(obj, prop: string | symbol) {
       if (prop in obj) return obj[prop as string];
       if (prop === 'then') return undefined; // keep the proxy thenable-safe
+      if (prop === 'setDepth') {
+        // Real method: tests assert the depth that entities/layers request.
+        const setDepth = (value: number): FakeGraphics => {
+          target.depth = value;
+          return proxy;
+        };
+        obj[prop as string] = setDepth;
+        return setDepth;
+      }
+      if (prop === 'destroy') {
+        // Real method: tests assert that an object left the display list.
+        const destroy = (): FakeGraphics => {
+          target.destroyed = true;
+          return proxy;
+        };
+        obj[prop as string] = destroy;
+        return destroy;
+      }
+      if (prop === 'setPosition') {
+        // Real method: tests assert where an entity was placed.
+        const setPosition = (x: number, y: number): FakeGraphics => {
+          target.x = x;
+          target.y = y;
+          return proxy;
+        };
+        obj[prop as string] = setPosition;
+        return setPosition;
+      }
       const fn = (): FakeGraphics => proxy;
       obj[prop as string] = fn;
       return fn;
@@ -197,13 +231,24 @@ export function createFakeScene(options: FakeSceneOptions = {}): FakeScene {
       if (onComplete) onComplete();
       return { stop() {}, destroy() {} };
     },
-    addCounter(config: Record<string, unknown>): { getValue: () => unknown } {
+    addCounter(config: Record<string, unknown>): {
+      getValue: () => unknown;
+      stop: () => void;
+      destroy: () => void;
+    } {
       const onUpdate = config.onUpdate as ((counter: { getValue: () => unknown }) => void) | undefined;
       const onComplete = config.onComplete as (() => void) | undefined;
-      const counter = { getValue: () => config.to };
+      const counter = {
+        getValue: () => config.to,
+        stop() {},
+        destroy() {}
+      };
       if (onUpdate) onUpdate(counter);
       if (onComplete) onComplete();
       return counter;
+    },
+    killTweensOf() {
+      // Recorded no-op: nothing in the fake owns live tweens to kill.
     }
   };
 
@@ -244,6 +289,36 @@ export function createFakeScene(options: FakeSceneOptions = {}): FakeScene {
   };
 
   return fake as unknown as Phaser.Scene & FakeSceneHandles;
+}
+
+/**
+ * Hold the next tween open: `tweens.add` records the config and returns a
+ * no-op handle without running onUpdate/onComplete, so an entry animation can
+ * be stepped by hand. `release()` fires its completion and restores normal
+ * (synchronous) tween behaviour.
+ */
+export function holdNextTween(scene: FakeScene): {
+  taken: () => Record<string, unknown> | undefined;
+  release: () => void;
+} {
+  const tweens = scene.tweens as unknown as {
+    add: (config: Record<string, unknown>) => FakeTween;
+  };
+  const realAdd = tweens.add;
+  let held: Record<string, unknown> | undefined;
+  tweens.add = (config) => {
+    held = config;
+    return { stop() {}, destroy() {} };
+  };
+  return {
+    taken: () => held,
+    release: () => {
+      const config = held;
+      held = undefined;
+      tweens.add = realAdd;
+      (config?.onComplete as (() => void) | undefined)?.();
+    }
+  };
 }
 
 export type FakeScene = Phaser.Scene & FakeSceneHandles;

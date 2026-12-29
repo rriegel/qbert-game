@@ -485,17 +485,90 @@
 485|8. UI.update()                    // Update HUD
 486|```
 487|
-488|### Depth Sorting
-489|
-490|```typescript
-491|// Render order (back to front)
-492|1. Background
-493|2. Pyramid row 0 (top)
-494|3. Pyramid row 1
-495|4. ... (entities on pyramid)
-496|5. Pyramid row 6 (bottom)
-497|6. Enemies (sorted by Y position)
-498|7. Player (sorted by Y position)
-499|8. Power-ups
-500|9. UI overlay
-501|
+### Life Loss & Respawn
+
+Both death causes go through `GameScene.handleLifeLoss(cause)`, with the respawn point
+decided by `respawnPositionFor(cause, row, col)` in `src/rules/lifeLoss.ts`:
+
+| Cause | Respawn position | Enemies | Cube colors |
+| --- | --- | --- | --- |
+| `fall` (hop off pyramid edge) | topmost cube (0, 0) | all cleared from the board | kept |
+| `enemy` (collision) | the exact cube the player died on | all cleared from the board | kept |
+
+- `Player.hop(direction, onComplete)` reports `'landed' | 'fell'` — the scene keys off
+  that outcome, not off sprite alpha.
+- On any life loss: combo resets, lives decrement (floored at 0), input is locked for the
+  500 ms respawn delay, and the player is invulnerable for 1.5 s after respawning.
+- `Player.respawnAt(row, col)` restores visibility, depth and position; `reset()` is the
+  top-cube special case.
+- The pyramid is never rebuilt or reset on a life loss.
+- Enforced by `tests/game-scene-life-loss.test.ts` (fake-scene integration) and
+  `tests/lifeLoss.test.ts`.
+
+### Shield
+
+- **Effect:** absorbs one enemy hit; lasts until hit or level end.
+- `enemyHitOutcome(hasShield)` in `src/rules/powerupRules.ts` decides `'absorbed'` vs
+  `'death'`. `EnemyManager`'s collision hook (`setOnPlayerCollision`) reports the hit to
+  GameScene, which returns `'absorbed'` (consume the shield, show a "Shield Absorbed!"
+  callout) or `'death'` (`handleLifeLoss('enemy')`). On `'absorbed'` the manager destroys
+  the colliding enemy.
+- `Player.consumeShield()` runs on any life loss (`handleLifeLoss`) and on level advance
+  (`handleLevelComplete`) — the shield never survives a death or a new round.
+- The aura lives in the `shieldDepth()` overlay band and is repositioned by
+  `Player.moveSpriteTo()`, which every visual move (hop, fall, disc ride) calls, so it
+  stays glued to the sprite mid-hop.
+- Enforced by `tests/game-scene-shield.test.ts`, `tests/player-shield.test.ts`, and
+  `tests/enemy-manager-wiring.test.ts`.
+
+### Enemy Entry Gating
+
+- Enemies that descend/rise into the board (RedBall, Coily's egg, Slick) run a 500 ms
+  entry tween from 200 px off-screen. `Enemy.isEntering` is true while that tween plays
+  and `isAtPosition()` returns false, so collision only starts when the sprite lands on
+  its spawn cube — a spawn cannot kill a player standing on (0, 0) or a bottom corner
+  before the enemy is visibly there. Coily's move timer also starts only after its entry
+  lands.
+- Coily keeps its egg-phase cadence after hatching: the stalk phase moves at the same
+  600 ms interval (no speed-up on hatch).
+- Enforced by `tests/enemy-entry.test.ts`, `tests/coily.test.ts`, and the entry case in
+  `tests/game-scene-life-loss.test.ts`.
+
+### Disc Ride Arrival
+
+- Mid-ride the player is detached from the grid (`player.row/col = -1`), so per-frame
+  collision checks cannot hit.
+- The ride lands the player on (0, 0) and `Player.hop` reports outcome `'ride'` (distinct
+  from `'landed'`). Because that landing is forced — and a freshly spawned enemy is
+  collidable on (0, 0) from its first frame, entry tween included — GameScene calls
+  `grantInvulnerability()`: the same `INVULNERABILITY_DURATION_MS` (1.5 s) window used
+  after a respawn. RedBall/Coily leave (0, 0) within ~800 ms, so the grace outlasts a fresh
+  spawn and the player cannot lose a life just for arriving.
+- `grantInvulnerability()` uses a token so a newer grace window is not cut short by an
+  older timer callback.
+- Enforced by `tests/game-scene-disc-arrival.test.ts`.
+
+### Depth Sorting
+
+Render order is explicit via Phaser depth bands (`DEPTH` / `DEPTH_ROW_STRIDE` in
+`src/config/constants.ts`; pure helpers in `src/rules/depth.ts`). Every object class owns
+a disjoint band, so two classes can never tie and fall back to display-list creation
+order.
+
+```typescript
+// Back to front: band base + row * DEPTH_ROW_STRIDE
+cubeDepth(row)      // 0     + row*10       pyramid cubes (back to front)
+powerupDepth(row)   // 1000  + row*10       Shield / SlowMo / Paintbrush, above the board
+diskDepth(row)      // 1000  + row*10 + 5   discs (above buffs on the same row)
+enemyDepth(row)     // 2000  + row*10       RedBall / Coily / Slick
+playerDepth(row)    // 2000  + row*10 + 5   Q*bert, above enemies on the same row
+shieldDepth()       // 3000                 player shield aura
+rideDepth()         // 4000                 player while a disc-ride tween owns it
+uiDepth()           // 5000                 HUD, floating text, notifications, banners
+```
+
+Ordering inside a band is by grid row, so a row further down the pyramid (closer to the
+viewer) draws above the row behind it. Entities adopt the target row's depth at hop start
+so their order is stable for the whole hop. Entities, entities' graphics and UI always use
+these helpers — never raw `setDepth()` literals.
+```

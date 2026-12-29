@@ -131,12 +131,18 @@
 131|- **Death Animation:** Fall off screen with swear bubble (classic nod)
 132|- **Size:** ~32x32 pixels (scaled for iso view)
 133|
-134|### Movement Rules
-135|- Hops are always diagonal (4 directions)
-136|- One cube at a time
-137|- Input locked during hop animation
-138|- Falls off if target position is off pyramid edge
-139|
+### Movement Rules
+- Hops are always diagonal (4 directions)
+- One cube at a time
+- Input locked during hop animation
+- Falls off if target position is off pyramid edge
+
+### Life Loss & Respawn
+- **Falling off the pyramid:** Q*bert respawns on the topmost cube.
+- **Hitting an enemy:** Q*bert respawns on the exact cube where he was hit.
+- In both cases, every active enemy leaves the board when a life is lost, and cubes
+  that were already changed keep their current colors.
+
 140|## Enemies
 141|
 142|### Red Ball (Level 1+)
@@ -147,14 +153,16 @@
 147|- **Score:** None
 148|- **Notes:** Simple hazard, teaches player to watch for falling objects
 149|
-150|### Coily (Level 4+)
-151|- **Appearance:** Purple egg (Phase 1) -> Purple snake (Phase 2)
-152|- **Phase 1 (Egg):** Bounces down like Red Ball
-153|- **Phase 2 (Snake):** Hatches at bottom, chases Q*bert upward
-154|- **Chase AI:** Moves toward player's row each turn, picks closer column
-155|- **Defeat:** Hop on a disk/teleporter to make Coily fall off (500 pts)
-156|- **Kill:** Contact = death
-157|- **Notes:** Most dangerous enemy, requires strategic positioning
+### Coily (Level 4+)
+- **Appearance:** Purple egg (Phase 1) -> Purple snake (Phase 2)
+- **Entry:** Drops in from above the top corner like the balls (not collidable until it lands)
+- **Phase 1 (Egg):** Bounces down like Red Ball
+- **Phase 2 (Snake):** Hatches at bottom, chases Q*bert upward
+- **Speed:** One cube per 0.6 seconds — hatching into the snake does not speed Coily up
+- **Chase AI:** Moves toward player's row each turn, picks closer column
+- **Defeat:** Hop on a disk/teleporter to make Coily fall off (500 pts)
+- **Kill:** Contact = death
+- **Notes:** Most dangerous enemy, requires strategic positioning
 158|
 159|### Slick & Sam (Level 7+)
 160|- **Appearance:** Green gremlins
@@ -172,12 +180,13 @@
 172|
 173|## Power-ups
 174|
-175|### Shield (Rare)
-176|- **Appearance:** Blue glowing orb
-177|- **Effect:** Survive one enemy hit
-178|- **Duration:** Until hit or level end
-179|- **Visual:** Blue glow around Q*bert
-180|
+### Shield (Rare)
+- **Appearance:** Blue glowing orb
+- **Effect:** Absorbs one enemy hit — the absorbed enemy is knocked out of play, no life lost
+- **Duration:** Until hit or level end
+- **Visual:** Blue glow around Q*bert, tracking him through hops and disc rides
+- **Notes:** Cleared when a life is lost (including a fall) or when the level advances
+
 181|### Slow-Mo (Uncommon)
 182|- **Appearance:** Yellow clock icon
 183|- **Effect:** All enemies move at 50% speed
@@ -190,12 +199,13 @@
 190|- **Duration:** 3 cube landings
 191|- **Visual:** Paint trail effect
 192|
-193|### Disk/Teleporter (Classic)
-194|- **Appearance:** Floating rainbow disk
-195|- **Effect:** Q*bert teleports to top, Coily falls off if chasing
-196|- **Spawn:** On pyramid edges, temporary
-197|- **Notes:** Classic mechanic, high risk/reward (must hop to edge)
-198|
+### Disk/Teleporter (Classic)
+- **Appearance:** Floating rainbow disk beside the pyramid
+- **Effect:** Q*bert rides to the top cube, Coily falls off if chasing
+- **Arrival:** The landing is forced, so Q*bert gets the same brief invulnerability as a respawn (1.5s) — an enemy spawning on the top cube cannot take a life on arrival
+- **Spawn:** One per side, present from level start until ridden or the level ends
+- **Notes:** Classic mechanic, high risk/reward (must hop to edge)
+
 199|### Extra Life (Very Rare)
 200|- **Appearance:** Q*bert head icon
 201|- **Effect:** +1 life

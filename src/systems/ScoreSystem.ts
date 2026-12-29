@@ -8,6 +8,7 @@ import {
   levelBonus,
   resetCombo
 } from '../rules/scoring';
+import { uiDepth } from '../rules/depth';
 
 export class ScoreSystem {
   private state: ScoreState = initialScoreState();
@@ -27,6 +28,7 @@ export class ScoreSystem {
       fontFamily: 'monospace'
     });
     this.scoreText.setScrollFactor(0);
+    this.scoreText.setDepth(uiDepth());
 
     this.comboText = this.scene.add.text(10, 40, '', {
       fontSize: '16px',
@@ -34,6 +36,7 @@ export class ScoreSystem {
       fontFamily: 'monospace'
     });
     this.comboText.setScrollFactor(0);
+    this.comboText.setDepth(uiDepth());
   }
 
   public addCubeScore(): void {
@@ -58,6 +61,7 @@ export class ScoreSystem {
     });
     text.setOrigin(0.5);
     text.setScrollFactor(0);
+    text.setDepth(uiDepth());
 
     this.scene.tweens.add({
       targets: text,
@@ -81,6 +85,7 @@ export class ScoreSystem {
     });
     text.setOrigin(0.5);
     text.setScrollFactor(0);
+    text.setDepth(uiDepth());
 
     this.scene.tweens.add({
       targets: text,
@@ -128,6 +133,7 @@ export class ScoreSystem {
     });
     text.setOrigin(0.5);
     text.setScrollFactor(0);
+    text.setDepth(uiDepth());
 
     this.scene.tweens.add({
       targets: text,

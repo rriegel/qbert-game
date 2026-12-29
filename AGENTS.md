@@ -32,8 +32,8 @@ with the local gates — a green local run should mean a green CI run. `main` re
 ## Architecture rule: `src/rules/` is the decision layer
 
 `src/rules/` holds the pure, Phaser-free decisions: scoring, level progression, cube
-colors, movement, input mapping, enemy spawn + collision gate, power-up spawn and
-milestones.
+colors, movement, input mapping, enemy spawn + collision gate, power-up spawn,
+milestones, render depth layering (`depth.ts`), and life-loss respawn rules (`lifeLoss.ts`).
 
 - No file under `src/rules/` may import `phaser`. `tests/architecture.test.ts` enforces
   this (it scans for `import`/`export`/`require` of `phaser`). A rule imports only plain

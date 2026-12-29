@@ -9,6 +9,28 @@ export const CUBE_HEIGHT = 32;
 export const ORIGIN_X = GAME_WIDTH / 2;
 export const ORIGIN_Y = 100;
 
+// Render layering (Phaser depth). Every object class owns a disjoint band so
+// two classes can never tie and fall back to display-list creation order.
+// Bands are spaced far wider than DEPTH_ROW_STRIDE * PYRAMID_ROWS so even
+// off-board rows (hop-off targets, spawns) stay inside their own band.
+export const DEPTH = {
+  CUBE_BASE: 0,        // pyramid cubes, back (row 0) to front (row 6)
+  POWERUP_BASE: 1000,  // powerups — always above the whole pyramid
+  ENTITY_BASE: 2000,   // enemies + player — above the board and powerups
+  SHIELD_BASE: 3000,   // player shield aura
+  RIDE_BASE: 4000,     // player while a disc ride tween owns it
+  UI_BASE: 5000        // HUD, floating text, notifications, banners
+} as const;
+
+// Row offset inside a band so front rows draw above rows behind them.
+export const DEPTH_ROW_STRIDE = 10;
+
+// Tie-breakers for objects of the same band on the same row.
+export const DEPTH_SUBLAYER = {
+  DISK: 5,   // discs above buff powerups on the same row
+  PLAYER: 5  // player above enemies on the same row
+} as const;
+
 // Colors
 export const COLORS = {
   BACKGROUND_TOP: 0x1a0a2e,
@@ -30,6 +52,10 @@ export const COLORS = {
 // Player
 export const PLAYER_HOP_DURATION = 300;
 export const PLAYER_START_LIVES = 3;
+// Brief grace after the player is placed on a cube without moving there
+// himself: respawning after a life loss, or arriving on the top cube via a
+// disc ride (a spawning enemy may be sitting on (0, 0) at that moment).
+export const INVULNERABILITY_DURATION_MS = 1500;
 
 // Discs (classic floating platforms beside the pyramid)
 export const DISC_RIDE_DURATION = 1200; // ms to ride from edge cube to top
