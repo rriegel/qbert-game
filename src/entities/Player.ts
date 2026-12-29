@@ -3,6 +3,13 @@ import { gridToScreen } from '../utils/Isometric';
 import { Direction, resolveHop } from '../rules/movement';
 import { playerDepth, shieldDepth } from '../rules/depth';
 
+/**
+ * Result of a hop: `landed` on a cube (or finished a disc ride) / `fell`
+ * off the edge of the pyramid. The scene uses this — not sprite alpha — to
+ * decide whether a life was lost.
+ */
+export type HopOutcome = 'landed' | 'fell';
+
 export class Player {
   public row: number;
   public col: number;
@@ -136,7 +143,7 @@ export class Player {
    * Hop in the given direction with a parabolic arc animation.
    * Returns true if hop started, false if already hopping.
    */
-  hop(direction: Direction, onComplete?: () => void): boolean {
+  hop(direction: Direction, onComplete?: (outcome: HopOutcome) => void): boolean {
     if (this.isHopping) return false;
     
     this.isHopping = true;
@@ -156,7 +163,7 @@ export class Player {
         }
       }
       // Fall off the edge
-      this.fall(direction, onComplete);
+      this.fall(direction, () => onComplete?.('fell'));
       return true;
     }
     
@@ -199,7 +206,7 @@ export class Player {
         this.col = targetCol;
         this.updatePosition();
         this.isHopping = false;
-        onComplete?.();
+        onComplete?.('landed');
       }
     });
     
@@ -209,7 +216,7 @@ export class Player {
   /**
    * Hop to a disk and teleport to top
    */
-  private hopToDisk(disk: any, onComplete?: () => void) {
+  private hopToDisk(disk: any, onComplete?: (outcome: HopOutcome) => void) {
     this.isHopping = true;
     
     // Get disk screen position
@@ -241,7 +248,7 @@ export class Player {
         // isHopping stays true (input locked) until the ride completes.
         this.powerupManager.collectDisk(disk, this, () => {
           this.isHopping = false;
-          onComplete?.();
+          onComplete?.('landed');
         });
       }
     });
@@ -290,13 +297,22 @@ export class Player {
   }
 
   /**
-   * Reset player to starting position
+   * Respawn at a specific grid position (restores visibility, depth and
+   * shield position). Used by GameScene after a life is lost: the top cube
+   * after a fall, the death cube after an enemy hit.
    */
-  reset() {
-    this.row = 0;
-    this.col = 0;
+  respawnAt(row: number, col: number) {
+    this.row = row;
+    this.col = col;
     this.graphics.setAlpha(1);
     this.updatePosition();
+  }
+
+  /**
+   * Reset player to the top cube
+   */
+  reset() {
+    this.respawnAt(0, 0);
   }
 
   /**
