@@ -153,14 +153,16 @@
 147|- **Score:** None
 148|- **Notes:** Simple hazard, teaches player to watch for falling objects
 149|
-150|### Coily (Level 4+)
-151|- **Appearance:** Purple egg (Phase 1) -> Purple snake (Phase 2)
-152|- **Phase 1 (Egg):** Bounces down like Red Ball
-153|- **Phase 2 (Snake):** Hatches at bottom, chases Q*bert upward
-154|- **Chase AI:** Moves toward player's row each turn, picks closer column
-155|- **Defeat:** Hop on a disk/teleporter to make Coily fall off (500 pts)
-156|- **Kill:** Contact = death
-157|- **Notes:** Most dangerous enemy, requires strategic positioning
+### Coily (Level 4+)
+- **Appearance:** Purple egg (Phase 1) -> Purple snake (Phase 2)
+- **Entry:** Drops in from above the top corner like the balls (not collidable until it lands)
+- **Phase 1 (Egg):** Bounces down like Red Ball
+- **Phase 2 (Snake):** Hatches at bottom, chases Q*bert upward
+- **Speed:** One cube per 0.6 seconds — hatching into the snake does not speed Coily up
+- **Chase AI:** Moves toward player's row each turn, picks closer column
+- **Defeat:** Hop on a disk/teleporter to make Coily fall off (500 pts)
+- **Kill:** Contact = death
+- **Notes:** Most dangerous enemy, requires strategic positioning
 158|
 159|### Slick & Sam (Level 7+)
 160|- **Appearance:** Green gremlins
