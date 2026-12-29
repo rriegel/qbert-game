@@ -155,8 +155,17 @@ BootScene --> TitleScene --> GameScene --> GameOverScene
    - Check level completion
 5. If invalid:
    - Animate fall off edge
-   - Decrement lives
-   - Respawn at top or game over
+   - Lose a life: clear every active enemy, keep cube colors
+   - Respawn on the topmost cube (0, 0) or game over
+
+### Life Loss & Respawn
+- **Fall off the pyramid:** respawn on the topmost cube (0, 0).
+- **Enemy hit:** respawn on the exact cube where the player died.
+- **Both cases:** all active enemies leave the board, already-colored cubes keep their
+  colors, combo resets, input is locked for the respawn delay and the player is briefly
+  invulnerable after respawning.
+- Position is decided by `respawnPositionFor()` (`src/rules/lifeLoss.ts`) and enforced by
+  `tests/game-scene-life-loss.test.ts`.
 
 ### Enemy Spawn Sequence
 1. LevelSystem determines spawn timing

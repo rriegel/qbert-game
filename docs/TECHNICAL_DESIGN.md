@@ -485,6 +485,26 @@
 485|8. UI.update()                    // Update HUD
 486|```
 487|
+### Life Loss & Respawn
+
+Both death causes go through `GameScene.handleLifeLoss(cause)`, with the respawn point
+decided by `respawnPositionFor(cause, row, col)` in `src/rules/lifeLoss.ts`:
+
+| Cause | Respawn position | Enemies | Cube colors |
+| --- | --- | --- | --- |
+| `fall` (hop off pyramid edge) | topmost cube (0, 0) | all cleared from the board | kept |
+| `enemy` (collision) | the exact cube the player died on | all cleared from the board | kept |
+
+- `Player.hop(direction, onComplete)` reports `'landed' | 'fell'` — the scene keys off
+  that outcome, not off sprite alpha.
+- On any life loss: combo resets, lives decrement (floored at 0), input is locked for the
+  500 ms respawn delay, and the player is invulnerable for 1.5 s after respawning.
+- `Player.respawnAt(row, col)` restores visibility, depth and position; `reset()` is the
+  top-cube special case.
+- The pyramid is never rebuilt or reset on a life loss.
+- Enforced by `tests/game-scene-life-loss.test.ts` (fake-scene integration) and
+  `tests/lifeLoss.test.ts`.
+
 ### Depth Sorting
 
 Render order is explicit via Phaser depth bands (`DEPTH` / `DEPTH_ROW_STRIDE` in

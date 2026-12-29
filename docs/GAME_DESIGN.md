@@ -131,12 +131,18 @@
 131|- **Death Animation:** Fall off screen with swear bubble (classic nod)
 132|- **Size:** ~32x32 pixels (scaled for iso view)
 133|
-134|### Movement Rules
-135|- Hops are always diagonal (4 directions)
-136|- One cube at a time
-137|- Input locked during hop animation
-138|- Falls off if target position is off pyramid edge
-139|
+### Movement Rules
+- Hops are always diagonal (4 directions)
+- One cube at a time
+- Input locked during hop animation
+- Falls off if target position is off pyramid edge
+
+### Life Loss & Respawn
+- **Falling off the pyramid:** Q*bert respawns on the topmost cube.
+- **Hitting an enemy:** Q*bert respawns on the exact cube where he was hit.
+- In both cases, every active enemy leaves the board when a life is lost, and cubes
+  that were already changed keep their current colors.
+
 140|## Enemies
 141|
 142|### Red Ball (Level 1+)
