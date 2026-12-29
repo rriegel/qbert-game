@@ -521,6 +521,20 @@ decided by `respawnPositionFor(cause, row, col)` in `src/rules/lifeLoss.ts`:
 - Enforced by `tests/game-scene-shield.test.ts`, `tests/player-shield.test.ts`, and
   `tests/enemy-manager-wiring.test.ts`.
 
+### Disc Ride Arrival
+
+- Mid-ride the player is detached from the grid (`player.row/col = -1`), so per-frame
+  collision checks cannot hit.
+- The ride lands the player on (0, 0) and `Player.hop` reports outcome `'ride'` (distinct
+  from `'landed'`). Because that landing is forced — and a freshly spawned enemy is
+  collidable on (0, 0) from its first frame, entry tween included — GameScene calls
+  `grantInvulnerability()`: the same `INVULNERABILITY_DURATION_MS` (1.5 s) window used
+  after a respawn. RedBall/Coily leave (0, 0) within ~800 ms, so the grace outlasts a fresh
+  spawn and the player cannot lose a life just for arriving.
+- `grantInvulnerability()` uses a token so a newer grace window is not cut short by an
+  older timer callback.
+- Enforced by `tests/game-scene-disc-arrival.test.ts`.
+
 ### Depth Sorting
 
 Render order is explicit via Phaser depth bands (`DEPTH` / `DEPTH_ROW_STRIDE` in

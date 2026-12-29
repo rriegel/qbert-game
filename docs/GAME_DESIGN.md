@@ -197,12 +197,13 @@
 190|- **Duration:** 3 cube landings
 191|- **Visual:** Paint trail effect
 192|
-193|### Disk/Teleporter (Classic)
-194|- **Appearance:** Floating rainbow disk
-195|- **Effect:** Q*bert teleports to top, Coily falls off if chasing
-196|- **Spawn:** On pyramid edges, temporary
-197|- **Notes:** Classic mechanic, high risk/reward (must hop to edge)
-198|
+### Disk/Teleporter (Classic)
+- **Appearance:** Floating rainbow disk beside the pyramid
+- **Effect:** Q*bert rides to the top cube, Coily falls off if chasing
+- **Arrival:** The landing is forced, so Q*bert gets the same brief invulnerability as a respawn (1.5s) — an enemy spawning on the top cube cannot take a life on arrival
+- **Spawn:** One per side, present from level start until ridden or the level ends
+- **Notes:** Classic mechanic, high risk/reward (must hop to edge)
+
 199|### Extra Life (Very Rare)
 200|- **Appearance:** Q*bert head icon
 201|- **Effect:** +1 life
