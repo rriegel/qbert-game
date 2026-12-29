@@ -78,7 +78,11 @@ export interface FakeSceneHandles {
   graphics: FakeGraphics[];
   tweens: {
     add: (config: Record<string, unknown>) => FakeTween;
-    addCounter: (config: Record<string, unknown>) => { getValue: () => unknown };
+    addCounter: (config: Record<string, unknown>) => {
+      getValue: () => unknown;
+      stop: () => void;
+      destroy: () => void;
+    };
   };
   scene: { start: () => void };
   add: {
@@ -99,6 +103,15 @@ function createGraphics(): FakeGraphics {
     get(obj, prop: string | symbol) {
       if (prop in obj) return obj[prop as string];
       if (prop === 'then') return undefined; // keep the proxy thenable-safe
+      if (prop === 'setDepth') {
+        // Real method: tests assert the depth that entities/layers request.
+        const setDepth = (value: number): FakeGraphics => {
+          target.depth = value;
+          return proxy;
+        };
+        obj[prop as string] = setDepth;
+        return setDepth;
+      }
       const fn = (): FakeGraphics => proxy;
       obj[prop as string] = fn;
       return fn;
@@ -197,10 +210,18 @@ export function createFakeScene(options: FakeSceneOptions = {}): FakeScene {
       if (onComplete) onComplete();
       return { stop() {}, destroy() {} };
     },
-    addCounter(config: Record<string, unknown>): { getValue: () => unknown } {
+    addCounter(config: Record<string, unknown>): {
+      getValue: () => unknown;
+      stop: () => void;
+      destroy: () => void;
+    } {
       const onUpdate = config.onUpdate as ((counter: { getValue: () => unknown }) => void) | undefined;
       const onComplete = config.onComplete as (() => void) | undefined;
-      const counter = { getValue: () => config.to };
+      const counter = {
+        getValue: () => config.to,
+        stop() {},
+        destroy() {}
+      };
       if (onUpdate) onUpdate(counter);
       if (onComplete) onComplete();
       return counter;
