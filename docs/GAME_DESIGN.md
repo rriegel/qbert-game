@@ -178,12 +178,13 @@
 172|
 173|## Power-ups
 174|
-175|### Shield (Rare)
-176|- **Appearance:** Blue glowing orb
-177|- **Effect:** Survive one enemy hit
-178|- **Duration:** Until hit or level end
-179|- **Visual:** Blue glow around Q*bert
-180|
+### Shield (Rare)
+- **Appearance:** Blue glowing orb
+- **Effect:** Absorbs one enemy hit — the absorbed enemy is knocked out of play, no life lost
+- **Duration:** Until hit or level end
+- **Visual:** Blue glow around Q*bert, tracking him through hops and disc rides
+- **Notes:** Cleared when a life is lost (including a fall) or when the level advances
+
 181|### Slow-Mo (Uncommon)
 182|- **Appearance:** Yellow clock icon
 183|- **Effect:** All enemies move at 50% speed

@@ -505,6 +505,22 @@ decided by `respawnPositionFor(cause, row, col)` in `src/rules/lifeLoss.ts`:
 - Enforced by `tests/game-scene-life-loss.test.ts` (fake-scene integration) and
   `tests/lifeLoss.test.ts`.
 
+### Shield
+
+- **Effect:** absorbs one enemy hit; lasts until hit or level end.
+- `enemyHitOutcome(hasShield)` in `src/rules/powerupRules.ts` decides `'absorbed'` vs
+  `'death'`. `EnemyManager`'s collision hook (`setOnPlayerCollision`) reports the hit to
+  GameScene, which returns `'absorbed'` (consume the shield, show a "Shield Absorbed!"
+  callout) or `'death'` (`handleLifeLoss('enemy')`). On `'absorbed'` the manager destroys
+  the colliding enemy.
+- `Player.consumeShield()` runs on any life loss (`handleLifeLoss`) and on level advance
+  (`handleLevelComplete`) — the shield never survives a death or a new round.
+- The aura lives in the `shieldDepth()` overlay band and is repositioned by
+  `Player.moveSpriteTo()`, which every visual move (hop, fall, disc ride) calls, so it
+  stays glued to the sprite mid-hop.
+- Enforced by `tests/game-scene-shield.test.ts`, `tests/player-shield.test.ts`, and
+  `tests/enemy-manager-wiring.test.ts`.
+
 ### Depth Sorting
 
 Render order is explicit via Phaser depth bands (`DEPTH` / `DEPTH_ROW_STRIDE` in

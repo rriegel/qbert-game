@@ -126,7 +126,7 @@ BootScene --> TitleScene --> GameScene --> GameOverScene
 - Slick/Sam: downward movement, color reversion
 
 **Power-ups**
-- Shield: temporary invincibility
+- Shield: absorbs one enemy hit (knocks that enemy out); lasts until hit or level end
 - SlowMo: reduces enemy speed
 - Paintbrush: instant cube coloring
 
