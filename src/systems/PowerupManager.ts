@@ -190,7 +190,7 @@ export class PowerupManager {
         const y = startY + dy * t + arcOffset;
         disk.setRidePosition(x, y);
         player.graphics.setDepth(rideDepth());
-        player.graphics.setPosition(x, y - DISC_STAND_OFFSET);
+        player.moveSpriteTo(x, y - DISC_STAND_OFFSET);
       },
       onComplete: () => {
         player.row = 0;

@@ -39,6 +39,17 @@ export class Player {
   }
 
   /**
+   * Move Q*bert's sprite to a screen position, keeping the shield aura glued
+   * to it. Every visual move (hop, fall, disc ride) goes through here.
+   */
+  moveSpriteTo(x: number, y: number): void {
+    this.graphics.setPosition(x, y);
+    if (this.shieldGraphics && this.hasShield) {
+      this.shieldGraphics.setPosition(x, y);
+    }
+  }
+
+  /**
    * Activate shield (protects from one enemy hit)
    */
   activateShield(): void {
@@ -54,6 +65,7 @@ export class Player {
     this.shieldGraphics = this.scene.add.graphics();
     // Overlay band: above every entity, below rides and UI.
     this.shieldGraphics.setDepth(shieldDepth());
+    this.shieldGraphics.setPosition(this.screenX, this.screenY);
     
     // Pulsing cyan glow around player
     this.shieldTween = this.scene.tweens.addCounter({
@@ -73,7 +85,8 @@ export class Player {
         this.shieldGraphics.lineStyle(2, 0xFFFFFF, 0.8);
         this.shieldGraphics.strokeCircle(0, -20, 22);
         
-        this.shieldGraphics.setPosition(this.screenX, this.screenY);
+        // Track the sprite's current position (mid-hop included).
+        this.shieldGraphics.setPosition(this.graphics.x, this.graphics.y);
       }
     });
   }
@@ -115,12 +128,7 @@ export class Player {
     this.graphics.fillStyle(0xff6600, 1);
     this.graphics.fillTriangle(-4, -18, 4, -18, 0, -12);
 
-    this.graphics.setPosition(this.screenX, this.screenY);
-    
-    // Update shield position if active
-    if (this.shieldGraphics && this.hasShield) {
-      this.shieldGraphics.setPosition(this.screenX, this.screenY);
-    }
+    this.moveSpriteTo(this.screenX, this.screenY);
   }
 
   /**
@@ -131,12 +139,7 @@ export class Player {
     this.screenX = screenPos.x;
     this.screenY = screenPos.y;
     this.graphics.setDepth(playerDepth(this.row));
-    this.graphics.setPosition(this.screenX, this.screenY);
-    
-    // Update shield position if active
-    if (this.shieldGraphics && this.hasShield) {
-      this.shieldGraphics.setPosition(this.screenX, this.screenY);
-    }
+    this.moveSpriteTo(this.screenX, this.screenY);
   }
 
   /**
@@ -198,7 +201,7 @@ export class Player {
         const arcOffset = -4 * hopHeight * t * (1 - t);
         const y = startY + dy * t + arcOffset;
         
-        this.graphics.setPosition(x, y);
+        this.moveSpriteTo(x, y);
       },
       onComplete: () => {
         // Update grid position
@@ -241,7 +244,7 @@ export class Player {
         const arcOffset = -4 * hopHeight * t * (1 - t);
         const y = startY + dy * t + arcOffset;
         
-        this.graphics.setPosition(x, y);
+        this.moveSpriteTo(x, y);
       },
       onComplete: () => {
         // Landed on the disc — stand on it, then ride to the top.
@@ -289,6 +292,11 @@ export class Player {
       alpha: 0,
       duration: 800,
       ease: 'Quad.easeIn',
+      onUpdate: () => {
+        // Keep the shield aura with the falling sprite (it is consumed when
+        // the fall resolves into a life loss).
+        this.moveSpriteTo(this.graphics.x, this.graphics.y);
+      },
       onComplete: () => {
         this.isHopping = false;
         onComplete?.();
