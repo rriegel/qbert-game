@@ -13,11 +13,14 @@ export class Coily extends Enemy {
     super(scene, row, col);
     this.hopDuration = 350;
     
-    // Start moving immediately (egg bounces down from top)
-    this.moveTimer = scene.time.addEvent({
-      delay: this.moveInterval,
-      loop: true,
-      callback: () => this.move()
+    // Drop in from above the top cube like the balls (not collidable until
+    // the entry tween lands), then start bouncing down as an egg
+    this.enterFromTop(() => {
+      this.moveTimer = scene.time.addEvent({
+        delay: this.moveInterval,
+        loop: true,
+        callback: () => this.move()
+      });
     });
   }
 
@@ -89,7 +92,8 @@ export class Coily extends Enemy {
 
   private hatch(): void {
     this.isEgg = false;
-    this.moveInterval = 450; // Faster as snake
+    // Hatching does not speed Coily up: the stalk phase keeps the egg's
+    // normal cadence (moveInterval stays at 600ms)
     this.moveTimer.reset({
       delay: this.moveInterval,
       loop: true,

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { createFakeScene, type FakeScene } from './helpers/fakeScene';
+import { createFakeScene, holdNextTween } from './helpers/fakeScene';
 import { EnemyManager } from '../src/systems/EnemyManager';
 import { RedBall } from '../src/entities/enemies/RedBall';
 import { Slick } from '../src/entities/enemies/Slick';
@@ -15,37 +15,6 @@ vi.mock('phaser', () => ({
     }
   }
 }));
-
-type TweenConfig = Record<string, unknown>;
-type Tweens = { add: (config: TweenConfig) => { stop: () => void; destroy: () => void } };
-
-/**
- * Hold the next tween open: the fake's `tweens.add` records the config and
- * returns a no-op handle without running onUpdate/onComplete, so an entry
- * animation can be stepped by hand. Call `release()` to fire its completion
- * and restore the normal synchronous behaviour.
- */
-function holdNextTween(scene: FakeScene): {
-  taken: () => TweenConfig | undefined;
-  release: () => void;
-} {
-  const tweens = scene.tweens as unknown as Tweens;
-  const realAdd = tweens.add;
-  let held: TweenConfig | undefined;
-  tweens.add = (config) => {
-    held = config;
-    return { stop() {}, destroy() {} };
-  };
-  return {
-    taken: () => held,
-    release: () => {
-      const config = held;
-      held = undefined;
-      tweens.add = realAdd;
-      (config?.onComplete as (() => void) | undefined)?.();
-    }
-  };
-}
 
 describe('enemy entry gating (fake scene)', () => {
   afterEach(() => {

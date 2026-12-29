@@ -291,4 +291,34 @@ export function createFakeScene(options: FakeSceneOptions = {}): FakeScene {
   return fake as unknown as Phaser.Scene & FakeSceneHandles;
 }
 
+/**
+ * Hold the next tween open: `tweens.add` records the config and returns a
+ * no-op handle without running onUpdate/onComplete, so an entry animation can
+ * be stepped by hand. `release()` fires its completion and restores normal
+ * (synchronous) tween behaviour.
+ */
+export function holdNextTween(scene: FakeScene): {
+  taken: () => Record<string, unknown> | undefined;
+  release: () => void;
+} {
+  const tweens = scene.tweens as unknown as {
+    add: (config: Record<string, unknown>) => FakeTween;
+  };
+  const realAdd = tweens.add;
+  let held: Record<string, unknown> | undefined;
+  tweens.add = (config) => {
+    held = config;
+    return { stop() {}, destroy() {} };
+  };
+  return {
+    taken: () => held,
+    release: () => {
+      const config = held;
+      held = undefined;
+      tweens.add = realAdd;
+      (config?.onComplete as (() => void) | undefined)?.();
+    }
+  };
+}
+
 export type FakeScene = Phaser.Scene & FakeSceneHandles;
