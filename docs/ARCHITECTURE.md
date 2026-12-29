@@ -170,9 +170,12 @@ BootScene --> TitleScene --> GameScene --> GameOverScene
 ### Enemy Spawn Sequence
 1. LevelSystem determines spawn timing
 2. Select enemy type based on level config
-3. Spawn at top of pyramid
-4. Enemy begins movement pattern
-5. CollisionSystem monitors for player contact
+3. Spawn at top of pyramid (or bottom corner for Slick/Sam)
+4. Entry tween lands the sprite on the spawn cube — enemies are not collidable
+   until the entry tween completes (`Enemy.isEntering`), so a spawn cannot kill a
+   player standing on the cube before the enemy visually arrives
+5. Enemy begins its movement pattern
+6. Collision checks run per frame for contact
 
 ## State Management
 

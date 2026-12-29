@@ -521,6 +521,18 @@ decided by `respawnPositionFor(cause, row, col)` in `src/rules/lifeLoss.ts`:
 - Enforced by `tests/game-scene-shield.test.ts`, `tests/player-shield.test.ts`, and
   `tests/enemy-manager-wiring.test.ts`.
 
+### Enemy Entry Gating
+
+- Enemies that descend/rise into the board (RedBall, Slick) run a 500 ms entry tween
+  from 200 px off-screen. `Enemy.isEntering` is true while that tween plays and
+  `isAtPosition()` returns false, so collision only starts when the sprite lands on its
+  spawn cube — a spawn cannot kill a player standing on (0, 0) or a bottom corner before
+  the enemy is visibly there.
+- Coily's egg has no entry tween (it appears directly on (0, 0)), so it is collidable
+  from spawn.
+- Enforced by `tests/enemy-entry.test.ts` and the entry case in
+  `tests/game-scene-life-loss.test.ts`.
+
 ### Disc Ride Arrival
 
 - Mid-ride the player is detached from the grid (`player.row/col = -1`), so per-frame
